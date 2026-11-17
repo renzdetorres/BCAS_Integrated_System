@@ -9,56 +9,14 @@ import "./AdminDashboardPage.css";
 
 // Where Support Staff do their work, in the order an applicant moves through it.
 const WORK_AREAS = [
-  { to: "/support-staff/payments", label: "Payment Verification", detail: "Check each proof of payment" },
   { to: "/support-staff/exam-permits", label: "Exam Permits", detail: "Release permits to verified applicants" },
   { to: "/support-staff/exam-results", label: "Exam Results", detail: "Release the scores the Evaluator recorded" },
-  { to: "/support-staff/interviews", label: "Interviews & Results", detail: "Schedule interviews and release decisions" },
   { to: "/support-staff/applicants", label: "Applicant Records", detail: "Search every applicant" },
+  { to: "/staff/inquiries", label: "Inquiries", detail: "Answer applicants' questions" },
 ];
 
 function plural(count, one, many) {
   return `${count.toLocaleString()} ${count === 1 ? one : many}`;
-}
-
-/** Verified today / waiting / rejected as one proportional strip: the state of the payment queue at a glance. */
-function PaymentMix({ dashboard }) {
-  const segments = [
-    { key: "approved", label: "Verified today", value: dashboard.verifiedPaymentsTodayCount },
-    { key: "pending", label: "To verify", value: dashboard.pendingPaymentsCount },
-    { key: "rejected", label: "Rejected", value: dashboard.rejectedPaymentsCount },
-  ];
-  const total = segments.reduce((sum, s) => sum + s.value, 0);
-  if (total === 0) return null;
-
-  return (
-    <figure className="dash-mix">
-      <div className="dash-mix-head">
-        <span className="dash-mix-title">Payments right now</span>
-        <span className="dash-mix-total">{plural(total, "payment", "payments")}</span>
-      </div>
-      <div className="dash-mix-bar" role="img" aria-label={segments.map((s) => `${s.label} ${s.value}`).join(", ")}>
-        {segments
-          .filter((s) => s.value > 0)
-          .map((s) => (
-            <span
-              key={s.key}
-              className={`dash-mix-segment dash-mix-${s.key}`}
-              style={{ flexGrow: s.value }}
-              title={`${s.label}: ${s.value.toLocaleString()} (${Math.round((s.value / total) * 100)}%)`}
-            />
-          ))}
-      </div>
-      <figcaption className="dash-mix-legend">
-        {segments.map((s) => (
-          <span key={s.key} className="dash-mix-item">
-            <span className={`dash-mix-swatch dash-mix-${s.key}`} aria-hidden="true" />
-            {s.label}
-            <strong>{s.value.toLocaleString()}</strong>
-          </span>
-        ))}
-      </figcaption>
-    </figure>
-  );
 }
 
 function DashboardSkeleton() {
@@ -100,16 +58,16 @@ export default function SupportStaffDashboardPage() {
   const attention = dashboard
     ? [
         {
-          count: dashboard.pendingPaymentsCount,
-          label: "Payments to verify",
-          detail: "Proof uploaded, not yet checked",
-          to: "/support-staff/payments",
+          count: dashboard.resultsToReleaseCount ?? 0,
+          label: "Results to release",
+          detail: "Scores recorded by the Evaluator, waiting for you",
+          to: "/support-staff/exam-results",
         },
         {
-          count: dashboard.rejectedPaymentsCount,
-          label: "Rejected payments",
-          detail: "Waiting for the applicant's new proof",
-          to: "/support-staff/payments",
+          count: dashboard.permitsToReleaseCount ?? 0,
+          label: "Exam permits to release",
+          detail: "Booked an exam slot, permit not released yet",
+          to: "/support-staff/exam-permits",
         },
       ]
     : [];
@@ -119,10 +77,10 @@ export default function SupportStaffDashboardPage() {
       <header className="dash-intro">
         <div className="dash-intro-text">
           <h1 className="dash-title">Support Staff</h1>
-          <p className="dash-intro-meta">Payments, permits, results and applicant records</p>
+          <p className="dash-intro-meta">Exam permits, exam results and applicant records</p>
         </div>
-        <Link to="/support-staff/payments" className="btn btn-primary dash-intro-cta">
-          Verify payments
+        <Link to="/support-staff/exam-results" className="btn btn-primary dash-intro-cta">
+          Release results
           <Icon name="chevron-right" size={16} />
         </Link>
       </header>
@@ -140,28 +98,16 @@ export default function SupportStaffDashboardPage() {
           <section className="dash-panel dash-ledger" aria-label="Support Staff figures">
             <dl className="dash-figures">
               <div>
-                <dt>Payments to verify</dt>
-                <dd>{dashboard.pendingPaymentsCount.toLocaleString()}</dd>
-                <p className="dash-figure-note">
-                  {dashboard.pendingPaymentsCount > 0 ? "Waiting for you" : "Nothing waiting"}
-                </p>
+                <dt>Results to release</dt>
+                <dd>{(dashboard.resultsToReleaseCount ?? 0).toLocaleString()}</dd>
+                <p className="dash-figure-note">{(dashboard.resultsToReleaseCount ?? 0) > 0 ? "Waiting for you" : "Nothing waiting"}</p>
               </div>
               <div>
-                <dt>Verified today</dt>
-                <dd>{dashboard.verifiedPaymentsTodayCount.toLocaleString()}</dd>
-                <p className={dashboard.verifiedPaymentsTodayCount > 0 ? "dash-figure-note dash-figure-note-up" : "dash-figure-note"}>
-                  {dashboard.verifiedPaymentsTodayCount > 0 ? (
-                    <>
-                      <Icon name="trend-up" size={13} />
-                      Payments verified today
-                    </>
-                  ) : (
-                    "None verified yet today"
-                  )}
-                </p>
+                <dt>Permits to release</dt>
+                <dd>{(dashboard.permitsToReleaseCount ?? 0).toLocaleString()}</dd>
+                <p className="dash-figure-note">{(dashboard.permitsToReleaseCount ?? 0) > 0 ? "Waiting for you" : "Nothing waiting"}</p>
               </div>
             </dl>
-            <PaymentMix dashboard={dashboard} />
           </section>
 
           <aside className="dash-panel dash-attention" aria-labelledby="dash-attention-title">

@@ -18,4 +18,10 @@ public class AdminExamPermitListItemResponse
     public string? SchoolLastAttended { get; set; }
     public string? LevelApplying { get; set; }
     public string? Program { get; set; }
+
+    /// <summary>Printed on the permit and on the exam roster.</summary>
+    public string ControlNumber { get; set; } = string.Empty;
+
+    /// <summary>The code printed on a released permit; empty until it is released.</summary>
+    public string VerificationCode { get; set; } = string.Empty;
 }

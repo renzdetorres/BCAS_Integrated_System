@@ -3,12 +3,17 @@ import { getExamScoringRules, listExamResultQueue, recordExamResult, releaseExam
 import { ApiError } from "../api/apiClient.js";
 import { useSession } from "../context/SessionContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
-import { formatCalendarDate, formatDateTime } from "../utils/format.js";
+import { formatCalendarDate, formatDateTime, formatTime } from "../utils/format.js";
 import AppLayout from "../components/layout/AppLayout.jsx";
 import DataTable, { PersonCell, RowAction } from "../components/ui/DataTable.jsx";
 import Modal, { DetailList } from "../components/ui/Modal.jsx";
 import StatusBadge from "../components/ui/StatusBadge.jsx";
 import "./StaffPaymentsPage.css";
+import "./ExamResultsPage.css";
+
+const ENTRANCE = "Entrance Exam";
+const SCHOLARSHIP = "Scholarship Exam";
+const isScholarship = (row) => row.examType === SCHOLARSHIP;
 
 const RESULT_TONE = { Passed: "Approved", Failed: "Rejected", Retake: "Pending" };
 
@@ -18,6 +23,23 @@ const CONSEQUENCE = {
   Failed: "Once released, the application is closed: the applicant has used every retake.",
   Retake: "Once released, the applicant goes back to choose a new exam schedule and their current booking is removed.",
 };
+
+// The scholarship exam has no retakes: a pass qualifies the applicant for the interview and essay, a fail closes it.
+const SCHOLARSHIP_CONSEQUENCE = {
+  Passed: "Once released, the applicant is qualified for the scholarship interview and essay.",
+  Failed: "Once released, the scholarship is closed and the applicant is pointed to regular admission.",
+};
+
+const consequenceOf = (row, result) => (isScholarship(row) ? SCHOLARSHIP_CONSEQUENCE : CONSEQUENCE)[result];
+
+/** Which exam a row is for, as a small tag. */
+function ExamTypeChip({ row }) {
+  return isScholarship(row) ? (
+    <span className="exam-type-chip exam-type-scholarship">Scholarship</span>
+  ) : (
+    <span className="exam-type-chip exam-type-entrance">Entrance</span>
+  );
+}
 
 /**
  * Awaiting: took the exam, no score yet (the Evaluator records it).
@@ -30,9 +52,10 @@ function stateOf(row) {
   return row.result;
 }
 
-/** The same rule the server applies (ExamScoring.Decide), shown before the score is saved. */
-function decide(score, attemptNumber, rules) {
+/** The same rule the server applies (ExamScoring.Decide), shown before the score is saved. The scholarship exam has no retakes. */
+function decide(score, attemptNumber, rules, scholarship) {
   if (score >= rules.passingScore) return "Passed";
+  if (scholarship) return "Failed";
   return attemptNumber - 1 < rules.maxRetakes ? "Retake" : "Failed";
 }
 
@@ -47,7 +70,8 @@ function RecordModal({ row, rules, onClose, onSaved }) {
   const attemptNumber = row.attempts + 1;
   const entered = score === "" ? null : Number(score);
   const valid = entered !== null && Number.isFinite(entered) && entered >= 0 && entered <= rules.totalItems;
-  const outcome = valid ? decide(entered, attemptNumber, rules) : null;
+  const scholarship = isScholarship(row);
+  const outcome = valid ? decide(entered, attemptNumber, rules, scholarship) : null;
 
   async function handleSave() {
     if (!valid) {
@@ -57,7 +81,7 @@ function RecordModal({ row, rules, onClose, onSaved }) {
     setIsSaving(true);
     setErrorMessage(null);
     try {
-      const saved = await recordExamResult(row.applicationId, { score, remarks: remarks.trim() });
+      const saved = await recordExamResult(row.applicationId, { score, remarks: remarks.trim() }, row.examType);
       showToast(`Score recorded (${saved.result}). Support Staff can now release it to the applicant.`);
       await onSaved("Recorded");
       onClose();
@@ -74,7 +98,7 @@ function RecordModal({ row, rules, onClose, onSaved }) {
       onClose={onClose}
       busy={isSaving}
       title={row.result ? "Correct recorded score" : "Record exam result"}
-      subtitle={`${row.applicantName} · ${row.courseAppliedFor}`}
+      subtitle={`${row.applicantName} · ${row.courseAppliedFor} · ${isScholarship(row) ? "Scholarship exam" : "Entrance exam"}`}
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSaving}>
@@ -109,8 +133,10 @@ function RecordModal({ row, rules, onClose, onSaved }) {
       </div>
       <p className="form-note" role="status">
         {outcome
-          ? `${outcome}${outcome === "Retake" ? ` (retake ${attemptNumber} of ${rules.maxRetakes})` : ""}. ${CONSEQUENCE[outcome]}`
-          : `Passing score is ${rules.passingScore}. Below it the applicant retakes, up to ${rules.maxRetakes} time${rules.maxRetakes === 1 ? "" : "s"}, then fails.`}
+          ? `${outcome}${outcome === "Retake" ? ` (retake ${attemptNumber} of ${rules.maxRetakes})` : ""}. ${consequenceOf(row, outcome)}`
+          : scholarship
+            ? `Passing score is ${rules.passingScore}. Below it the applicant fails the scholarship exam; there are no retakes.`
+            : `Passing score is ${rules.passingScore}. Below it the applicant retakes, up to ${rules.maxRetakes} time${rules.maxRetakes === 1 ? "" : "s"}, then fails.`}
       </p>
       <div className="form-row">
         <label htmlFor="remarks">Remarks (optional, the applicant can see these)</label>
@@ -129,7 +155,7 @@ function ReleaseModal({ row, rules, onClose, onReleased }) {
     setIsSaving(true);
     setErrorMessage(null);
     try {
-      const released = await releaseExamResult(row.applicationId);
+      const released = await releaseExamResult(row.applicationId, row.examType);
       showToast(`Result released to ${row.applicantName}: ${released.result}.`);
       await onReleased(released.result);
       onClose();
@@ -146,7 +172,7 @@ function ReleaseModal({ row, rules, onClose, onReleased }) {
       onClose={onClose}
       busy={isSaving}
       title="Release exam result"
-      subtitle={`${row.applicantName} · ${row.courseAppliedFor}`}
+      subtitle={`${row.applicantName} · ${row.courseAppliedFor} · ${isScholarship(row) ? "Scholarship exam" : "Entrance exam"}`}
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSaving}>
@@ -168,11 +194,27 @@ function ReleaseModal({ row, rules, onClose, onReleased }) {
           { label: "Raw score", value: rules ? `${row.score} / ${rules.totalItems}` : row.score },
           { label: "Result", value: row.result },
           { label: "Recorded", value: row.recordedAt ? formatDateTime(row.recordedAt) : null },
+          ...(!isScholarship(row) && row.result === "Passed"
+            ? [
+                {
+                  label: "Interview",
+                  value: row.interviewDate
+                    ? `${formatCalendarDate(row.interviewDate)} at ${formatTime(row.interviewTime)}, ${row.interviewLocation}`
+                    : "Not scheduled yet",
+                  wide: true,
+                },
+              ]
+            : []),
           { label: "Remarks", value: row.remarks, wide: true },
         ]}
       />
       <p className="form-note" role="status">
-        {CONSEQUENCE[row.result]} The applicant is notified by email and can then see the result.
+        {consequenceOf(row, row.result)} The applicant is notified by email and can then see the result.
+        {!isScholarship(row) && row.result === "Passed"
+          ? row.interviewDate
+            ? " The interview schedule goes out together with the result."
+            : " The Academic Head has not set the interview schedule yet, so the applicant will receive it in a separate message."
+          : ""}
       </p>
     </Modal>
   );
@@ -183,9 +225,10 @@ function DetailModal({ row, onClose }) {
     <Modal open onClose={onClose} title="Exam result" subtitle={`${row.applicantName} · ${row.applicantEmail}`} footer={<button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>}>
       <DetailList
         items={[
+          { label: "Exam", value: isScholarship(row) ? "Scholarship exam" : "Entrance exam" },
           { label: "Result", value: row.result },
           { label: "Raw score", value: row.score },
-          { label: "Attempts", value: row.attempts },
+          ...(isScholarship(row) ? [] : [{ label: "Attempts", value: row.attempts }]),
           { label: "Exam date", value: row.examDate ? formatCalendarDate(row.examDate) : null },
           { label: "Recorded", value: row.recordedAt ? formatDateTime(row.recordedAt) : null },
           { label: "Released to applicant", value: row.releasedAt ? formatDateTime(row.releasedAt) : "Not yet released" },
@@ -204,6 +247,7 @@ export default function ExamResultsPage() {
   const [rows, setRows] = useState([]);
   const [rules, setRules] = useState(null);
   const [appliedFilter, setAppliedFilter] = useState("");
+  const [examFilter, setExamFilter] = useState("");
   const [filter, setFilter] = useState(session.role === "SupportStaff" ? "Recorded" : "Awaiting");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState(null);
@@ -233,9 +277,11 @@ export default function ExamResultsPage() {
     load();
   }, [load]);
 
-  const shown = rows.filter((row) => (!filter || stateOf(row) === filter) && (!appliedFilter || row.courseAppliedFor === appliedFilter));
-  const appliedOptions = [...new Set(rows.map((row) => row.courseAppliedFor).filter(Boolean))].sort().map((value) => ({ value, label: value }));
-  const count = (state) => rows.filter((row) => stateOf(row) === state).length;
+  // The list holds both exams; the exam filter narrows what the counts and the table are about.
+  const scoped = rows.filter((row) => !examFilter || row.examType === examFilter);
+  const shown = scoped.filter((row) => (!filter || stateOf(row) === filter) && (!appliedFilter || row.courseAppliedFor === appliedFilter));
+  const appliedOptions = [...new Set(scoped.map((row) => row.courseAppliedFor).filter(Boolean))].sort().map((value) => ({ value, label: value }));
+  const count = (state) => scoped.filter((row) => stateOf(row) === state).length;
 
   const columns = [
     {
@@ -244,6 +290,14 @@ export default function ExamResultsPage() {
       accessor: (row) => row.applicantName,
       sortable: true,
       render: (row) => <PersonCell name={row.applicantName} detail={row.applicantEmail} />,
+    },
+    {
+      key: "exam",
+      header: "Exam",
+      accessor: (row) => row.examType,
+      sortable: true,
+      searchable: false,
+      render: (row) => <ExamTypeChip row={row} />,
     },
     {
       key: "level",
@@ -279,7 +333,6 @@ export default function ExamResultsPage() {
         return <StatusBadge status={RESULT_TONE[row.result]} label={row.result} />;
       },
     },
-    { key: "attempts", header: "Attempts", accessor: (row) => row.attempts, sortable: true },
     {
       key: "action",
       header: "Action",
@@ -317,10 +370,10 @@ export default function ExamResultsPage() {
         title="Exam Results"
         subtitle={
           session.role === "SupportStaff"
-            ? "Scores the Evaluator has recorded. Release a result to tell the applicant: a pass moves them to the interview, a retake sends them back to choose a new schedule."
+            ? "Scores the Evaluator has recorded, for the entrance and the scholarship exam. Release a result to tell the applicant: a pass moves them on, a retake sends an entrance applicant back to choose a new schedule."
             : session.role === "Evaluator"
-              ? "Applicants who took the entrance exam. Record each raw score and the result follows. Support Staff then release it to the applicant."
-              : "Record each raw score, then release the result to the applicant: a pass moves them to the interview, a retake sends them back to choose a new schedule."
+              ? "Applicants who took the entrance or scholarship exam. Record each raw score and the result follows. Support Staff then release it to the applicant."
+              : "Record each raw score, then release the result to the applicant. An entrance exam pass moves them to the interview and a retake sends them back to choose a new schedule; a scholarship exam pass qualifies them for the interview and essay."
         }
         columns={columns}
         rows={shown}
@@ -334,7 +387,7 @@ export default function ExamResultsPage() {
               ? "No recorded scores are waiting to be released."
               : "No applicants match this filter."
         }
-        searchPlaceholder="Search by applicant or course"
+        searchPlaceholder="Search by applicant, course or scholarship"
         filters={[
           {
             key: "result",
@@ -347,6 +400,16 @@ export default function ExamResultsPage() {
               { value: "Passed", label: "Passed" },
               { value: "Retake", label: "Retake" },
               { value: "Failed", label: "Failed" },
+            ],
+          },
+          {
+            key: "exam",
+            label: "All exams",
+            value: examFilter,
+            onChange: setExamFilter,
+            options: [
+              { value: ENTRANCE, label: "Entrance exam" },
+              { value: SCHOLARSHIP, label: "Scholarship exam" },
             ],
           },
           { key: "appliedFor", label: "All applied for", value: appliedFilter, onChange: setAppliedFilter, options: appliedOptions },

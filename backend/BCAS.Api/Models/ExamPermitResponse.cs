@@ -19,4 +19,7 @@ public class ExamPermitResponse
 
     /// <summary>Printed on the permit and checked at the exam room door.</summary>
     public string ControlNumber { get; set; } = string.Empty;
+
+    /// <summary>Printed on the permit so staff can confirm at the door that it is genuine (see PermitAuthenticity).</summary>
+    public string VerificationCode { get; set; } = string.Empty;
 }

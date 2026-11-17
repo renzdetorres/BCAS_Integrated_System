@@ -195,9 +195,11 @@ WHERE sel.UserId = @UserId;";
     private const string QueueSelect = @"
 SELECT a.ApplicationId, a.UserId, u.FirstName, u.LastName, u.Email, a.Department, a.CourseAppliedFor, a.YearLevel, a.Status,
        sch.ExamDate, r.Result, r.Score, r.Remarks, r.RecordedAt, r.ReleasedAt,
+       iv.InterviewDate, iv.InterviewTime, iv.Location AS InterviewLocation,
        (SELECT COUNT(*) FROM dbo.ExamResults x WHERE x.ApplicationId = a.ApplicationId AND x.ReleasedAt IS NOT NULL) AS Attempts
 FROM dbo.AdmissionApplications a
 JOIN dbo.Users u ON u.UserId = a.UserId
+LEFT JOIN dbo.InterviewSchedules iv ON iv.ApplicationId = a.ApplicationId
 LEFT JOIN dbo.ExamScheduleSelections sel ON sel.UserId = a.UserId
 LEFT JOIN dbo.ExamSchedules sch ON sch.ExamScheduleId = sel.ExamScheduleId
 OUTER APPLY (
@@ -242,6 +244,9 @@ OUTER APPLY (
             Attempts = reader.GetInt32(reader.GetOrdinal("Attempts")),
             RecordedAt = reader.IsDBNull(reader.GetOrdinal("RecordedAt")) ? null : reader.GetDateTime(reader.GetOrdinal("RecordedAt")),
             ReleasedAt = reader.IsDBNull(reader.GetOrdinal("ReleasedAt")) ? null : reader.GetDateTime(reader.GetOrdinal("ReleasedAt")),
+            InterviewDate = reader.IsDBNull(reader.GetOrdinal("InterviewDate")) ? null : DateOnly.FromDateTime(reader.GetDateTime(reader.GetOrdinal("InterviewDate"))),
+            InterviewTime = reader.IsDBNull(reader.GetOrdinal("InterviewTime")) ? null : TimeOnly.FromTimeSpan(reader.GetTimeSpan(reader.GetOrdinal("InterviewTime"))),
+            InterviewLocation = Text("InterviewLocation"),
         };
     }
 }

@@ -120,7 +120,8 @@ WHERE ApplicationId = @ApplicationId;";
         await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
         await using var command = new SqlCommand(QueueSelect + @"
-WHERE a.IsArchived = 0 AND (a.Status = N'Registration' OR i.InterviewId IS NOT NULL)
+WHERE a.IsArchived = 0 AND (a.Status = N'Registration' OR i.InterviewId IS NOT NULL
+      OR (a.Status = N'ExamDone' AND er.Result = N'Passed' AND er.ReleasedAt IS NULL))
 ORDER BY CASE WHEN i.InterviewId IS NULL THEN 0 WHEN i.Evaluation IS NULL THEN 1 ELSE 2 END, i.InterviewDate ASC, a.SubmittedAt ASC;", connection);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
 
@@ -145,10 +146,17 @@ ORDER BY CASE WHEN i.InterviewId IS NULL THEN 0 WHEN i.Evaluation IS NULL THEN 1
 
     private const string QueueSelect = @"
 SELECT a.ApplicationId, a.UserId, u.FirstName, u.LastName, u.Email, a.Department, a.CourseAppliedFor, a.YearLevel, a.Status,
-       i.InterviewDate, i.InterviewTime, i.Location, i.Instructions, i.Evaluation, i.EvaluationNotes, i.EvaluatedAt
+       i.InterviewDate, i.InterviewTime, i.Location, i.Instructions, i.Evaluation, i.EvaluationNotes, i.EvaluatedAt,
+       CASE WHEN a.Status = N'ExamDone' AND er.Result = N'Passed' AND er.ReleasedAt IS NULL THEN 1 ELSE 0 END AS AwaitingResultRelease
 FROM dbo.AdmissionApplications a
 JOIN dbo.Users u ON u.UserId = a.UserId
-LEFT JOIN dbo.InterviewSchedules i ON i.ApplicationId = a.ApplicationId";
+LEFT JOIN dbo.InterviewSchedules i ON i.ApplicationId = a.ApplicationId
+OUTER APPLY (
+    SELECT TOP (1) x.Result, x.ReleasedAt
+    FROM dbo.ExamResults x
+    WHERE x.ApplicationId = a.ApplicationId
+    ORDER BY x.Attempt DESC
+) er";
 
     private static InterviewRecord Map(SqlDataReader reader) => new()
     {
@@ -187,6 +195,7 @@ LEFT JOIN dbo.InterviewSchedules i ON i.ApplicationId = a.ApplicationId";
             Evaluation = Text("Evaluation"),
             EvaluationNotes = Text("EvaluationNotes"),
             EvaluatedAt = reader.IsDBNull(reader.GetOrdinal("EvaluatedAt")) ? null : reader.GetDateTime(reader.GetOrdinal("EvaluatedAt")),
+            AwaitingResultRelease = reader.GetInt32(reader.GetOrdinal("AwaitingResultRelease")) == 1,
         };
     }
 }

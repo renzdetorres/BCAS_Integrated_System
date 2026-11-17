@@ -8,6 +8,9 @@ public interface IInterviewService
 {
     Task<IReadOnlyList<InterviewQueueItemResponse>> GetQueueAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>One applicant's row on the interview list, or null when there is none (used to check an Academic Head's department).</summary>
+    Task<InterviewQueueItemResponse?> GetQueueItemAsync(Guid applicationId, CancellationToken cancellationToken = default);
+
     /// <summary>Schedules (or reschedules) the interview of an applicant who passed the exam, and tells them.</summary>
     Task<InterviewQueueItemResponse> ScheduleAsync(Guid applicationId, ScheduleInterviewRequest request, Guid scheduledByUserId, CancellationToken cancellationToken = default);
 
@@ -48,13 +51,20 @@ public class InterviewService : IInterviewService
     public async Task<IReadOnlyList<InterviewQueueItemResponse>> GetQueueAsync(CancellationToken cancellationToken = default) =>
         (await _repository.GetQueueAsync(cancellationToken)).Select(ToResponse).ToList();
 
+    public async Task<InterviewQueueItemResponse?> GetQueueItemAsync(Guid applicationId, CancellationToken cancellationToken = default)
+    {
+        var item = await _repository.GetQueueItemAsync(applicationId, cancellationToken);
+        return item is null ? null : ToResponse(item);
+    }
+
     public async Task<InterviewQueueItemResponse> ScheduleAsync(
         Guid applicationId, ScheduleInterviewRequest request, Guid scheduledByUserId, CancellationToken cancellationToken = default)
     {
         var item = await _repository.GetQueueItemAsync(applicationId, cancellationToken)
             ?? throw new ApplicationNotFoundException(applicationId);
 
-        if (item.ApplicationStatus != "Registration")
+        // The applicant has passed, or the Passed score is recorded and about to be released: either way it can be scheduled.
+        if (item.ApplicationStatus != "Registration" && !item.AwaitingResultRelease)
         {
             throw new AdmissionStepException("An interview can only be scheduled for an applicant who passed the entrance exam.");
         }
@@ -69,7 +79,9 @@ public class InterviewService : IInterviewService
         await _repository.UpsertAsync(
             applicationId, item.UserId, date, request.InterviewTime!.Value, request.Location!.Trim(), instructions, scheduledByUserId, cancellationToken);
 
-        var applicant = await _userRepository.GetByIdAsync(item.UserId, cancellationToken);
+        // Before the result is released the applicant is not told anything yet: the release sends the result and the
+        // interview schedule together, so they don't have to wait for a second message.
+        var applicant = item.AwaitingResultRelease ? null : await _userRepository.GetByIdAsync(item.UserId, cancellationToken);
         if (applicant is not null)
         {
             await _notifications.NotifyInterviewScheduledAsync(
@@ -132,7 +144,8 @@ public class InterviewService : IInterviewService
             ?? throw new NoAdmissionApplicationException();
         var interview = await _repository.GetByUserIdAsync(userId, cancellationToken);
 
-        if (interview is null)
+        // A schedule set before the result was released stays hidden until the release.
+        if (interview is null || application.Status == "ExamDone")
         {
             return new MyInterviewResponse
             {
@@ -177,5 +190,6 @@ public class InterviewService : IInterviewService
         Instructions = item.Instructions,
         EvaluationNotes = item.EvaluationNotes,
         EvaluatedAt = item.EvaluatedAt,
+        AwaitingResultRelease = item.AwaitingResultRelease,
     };
 }

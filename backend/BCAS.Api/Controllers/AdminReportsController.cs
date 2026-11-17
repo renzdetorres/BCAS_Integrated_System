@@ -15,10 +15,21 @@ public class AdminReportsController : ControllerBase
     private const string XlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     private readonly IAdminReportsService _reportsService;
+    private readonly IOasisExportService _oasisExportService;
 
-    public AdminReportsController(IAdminReportsService reportsService)
+    public AdminReportsController(IAdminReportsService reportsService, IOasisExportService oasisExportService)
     {
         _reportsService = reportsService;
+        _oasisExportService = oasisExportService;
+    }
+
+    /// <summary>The applicants who are ready for enrollment (Approved), as a workbook to import into OASIS.</summary>
+    [HttpGet("admission/oasis-export")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ExportForOasis([FromQuery] string? academicYear, CancellationToken cancellationToken)
+    {
+        var file = await _oasisExportService.ExportAsync(academicYear, cancellationToken);
+        return File(file, XlsxContentType, "applicants-for-oasis.xlsx");
     }
 
     /// <summary>Admission Report: Enrollment List - enrolled (Approved + reserved) admission applicants.</summary>

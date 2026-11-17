@@ -5,6 +5,9 @@ namespace BCAS.Api.Services;
 /// <summary>Admin-Registrar exam permit generation and release (BISAASS-30).</summary>
 public interface IAdminExamPermitService
 {
+    /// <summary>Checks a permit's number and printed verification code: is it a genuine, released permit, and whose?</summary>
+    Task<PermitVerificationResponse> VerifyAsync(string permitNumber, string? code, CancellationToken cancellationToken = default);
+
     /// <summary>Every applicant with an exam schedule selected, their document-verification status, and permit release status.</summary>
     Task<IReadOnlyList<AdminExamPermitListItemResponse>> GetAllAsync(CancellationToken cancellationToken = default);
 

@@ -19,3 +19,15 @@
   min-height: 84px;
   resize: vertical;
 }
+
+/* Interviews: the stage badge with a quiet note under it when the exam result is not released yet. */
+.interview-stage-cell {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.interview-stage-note {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}

@@ -72,6 +72,7 @@ export const NAV_ITEMS_BY_ROLE = {
         { to: "/admin/admission-slots", label: "Admission Slots", icon: "bookmark" },
         { to: "/admin/exam-schedules", label: "Exam Schedules", icon: "calendar" },
         { to: "/admin/exam-permits", label: "Exam Permits", icon: "ticket" },
+        { to: "/admin/exam-roster", label: "Exam Roster", icon: "clipboard" },
         { to: "/admin/exam-results", label: "Exam Results", icon: "chart" },
         { to: "/admin/interviews", label: "Interviews & Results", icon: "users" },
         { to: "/admin/reservations", label: "Reservations", icon: "bookmark" },
@@ -141,13 +142,24 @@ export const NAV_ITEMS_BY_ROLE = {
       items: [{ to: "/portal", label: "Dashboard", icon: "home", end: true }],
     },
     {
-      section: "Scholarship Oversight",
+      section: "Oversight",
       items: [
+        { to: "/academic-head/interviews", label: "Interviews & Results", icon: "users" },
         { to: "/academic-head/scholarships", label: "Scholarships", icon: "award" },
         { to: "/academic-head/scholarship-pipeline", label: "Exam & Grantees", icon: "chart" },
         { to: "/academic-head/announcements", label: "Announcements", icon: "bell" },
         { to: "/academic-head/reports", label: "Reports", icon: "chart" },
       ],
+    },
+  ],
+  Accounting: [
+    {
+      section: null,
+      items: [{ to: "/portal", label: "Dashboard", icon: "home", end: true }],
+    },
+    {
+      section: "Payments",
+      items: [{ to: "/accounting/payments", label: "Payment Verification", icon: "clipboard" }],
     },
   ],
   SupportStaff: [
@@ -158,10 +170,9 @@ export const NAV_ITEMS_BY_ROLE = {
     {
       section: "Payments & Results",
       items: [
-        { to: "/support-staff/payments", label: "Payment Verification", icon: "clipboard" },
         { to: "/support-staff/exam-permits", label: "Exam Permits", icon: "ticket" },
+        { to: "/support-staff/exam-roster", label: "Exam Roster", icon: "clipboard" },
         { to: "/support-staff/exam-results", label: "Exam Results", icon: "chart" },
-        { to: "/support-staff/interviews", label: "Interviews & Results", icon: "users" },
       ],
     },
     {
@@ -193,6 +204,7 @@ export const PROFILE_MENU_BY_ROLE = {
   Evaluator: [{ to: "/evaluator/settings", label: "Settings", icon: "settings" }, APPEARANCE_MENU_ITEM],
   AcademicHead: [{ to: "/academic-head/settings", label: "Settings", icon: "settings" }, APPEARANCE_MENU_ITEM],
   SupportStaff: [{ to: "/support-staff/settings", label: "Settings", icon: "settings" }, APPEARANCE_MENU_ITEM],
+  Accounting: [{ to: "/accounting/settings", label: "Settings", icon: "settings" }, APPEARANCE_MENU_ITEM],
 };
 
 export const ROLE_LABELS = {
@@ -201,6 +213,7 @@ export const ROLE_LABELS = {
   Evaluator: "Evaluator Portal",
   AcademicHead: "Academic Head Portal",
   SupportStaff: "Support Staff Portal",
+  Accounting: "Accounting Portal",
 };
 
 // Same roles, without "Portal" - for compact spots like the TopBar's role
@@ -211,6 +224,7 @@ export const ROLE_SHORT_LABELS = {
   Evaluator: "Evaluator",
   AcademicHead: "Academic Head",
   SupportStaff: "Support Staff",
+  Accounting: "Accounting",
 };
 
 /** Where the applications list lives for a staff role: Admins and Evaluators each have their own route. */

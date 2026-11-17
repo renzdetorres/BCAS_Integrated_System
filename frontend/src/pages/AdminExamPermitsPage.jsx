@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { listExamPermits, releaseExamPermit } from "../api/adminExamPermitsApi.js";
+import { listExamPermits, releaseExamPermit, verifyExamPermit } from "../api/adminExamPermitsApi.js";
 import { ApiError } from "../api/apiClient.js";
 import { useToast } from "../context/ToastContext.jsx";
 import AppLayout from "../components/layout/AppLayout.jsx";
@@ -7,6 +7,7 @@ import DataTable, { PersonCell, RowAction } from "../components/ui/DataTable.jsx
 import ExamSlip from "../components/ExamSlip.jsx";
 import Modal from "../components/ui/Modal.jsx";
 import StatusBadge from "../components/ui/StatusBadge.jsx";
+import { useProtectedImage } from "../hooks/useProtectedImage.js";
 import { formatCalendarDate, formatDateTime, formatTime } from "../utils/format.js";
 import "./AdminExamPermitsPage.css";
 
@@ -16,9 +17,11 @@ function examLabel(permit) {
 
 function PermitModal({ permit, isReleasing, onRelease, onClose }) {
   const [invoiceNumber, setInvoiceNumber] = useState("");
-  // The entrance exam is paid for and invoiced, so releasing its permit needs the SI number. The scholarship exam is
-  // free: there is nothing to invoice, and staff only have to release the permit.
-  const needsInvoice = permit.examType !== "Scholarship Exam";
+  // The entrance exam is paid for and invoiced, so releasing its permit needs the SI number: Accounting records it when they
+  // verify the payment, and only a permit without one asks for it here. The scholarship exam is free: there is nothing to
+  // invoice, and staff only have to release the permit.
+  const alreadyInvoiced = Boolean(permit.invoiceNumber);
+  const needsInvoice = permit.examType !== "Scholarship Exam" && !alreadyInvoiced;
   const canRelease = !permit.isReleased && permit.documentsVerified && (!needsInvoice || invoiceNumber.trim().length > 0);
   return (
     <Modal
@@ -41,7 +44,7 @@ function PermitModal({ permit, isReleasing, onRelease, onClose }) {
         </>
       }
     >
-      <ExamSlip permit={permit} released={permit.isReleased} />
+      <ExamSlip permit={permit} released={permit.isReleased} photoPath={`/api/admin/exam-permits/${permit.userId}/photo`} />
       <dl className="permit-status">
         <div>
           <dt>Permit</dt>
@@ -61,7 +64,9 @@ function PermitModal({ permit, isReleasing, onRelease, onClose }) {
       </dl>
       {!permit.isReleased && permit.documentsVerified && !needsInvoice ? (
         <p className="permit-free-note" role="status">
-          The scholarship exam is free, so no SI number is needed. Release the permit to send it to the applicant.
+          {alreadyInvoiced
+            ? `The SI number (${permit.invoiceNumber}) was recorded when the payment was verified, so there is nothing to type. Release the permit to send it to the applicant.`
+            : "The scholarship exam is free, so no SI number is needed. Release the permit to send it to the applicant."}
         </p>
       ) : null}
       {!permit.isReleased && permit.documentsVerified && needsInvoice ? (
@@ -97,6 +102,95 @@ function PermitModal({ permit, isReleasing, onRelease, onClose }) {
   );
 }
 
+/** Checks a permit at the exam room door: its number and the code printed on it. */
+function VerifyModal({ onClose }) {
+  const [permitNumber, setPermitNumber] = useState("");
+  const [code, setCode] = useState("");
+  const [result, setResult] = useState(null);
+  const [isChecking, setIsChecking] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(null);
+  const photo = useProtectedImage(result?.authentic ? `/api/admin/exam-permits/${result.userId}/photo` : null);
+
+  async function handleCheck(event) {
+    event.preventDefault();
+    if (!permitNumber.trim() || !code.trim()) {
+      setErrorMessage("Enter the permit number and the verification code printed on it.");
+      return;
+    }
+    setIsChecking(true);
+    setErrorMessage(null);
+    setResult(null);
+    try {
+      setResult(await verifyExamPermit(permitNumber.trim(), code.trim()));
+    } catch (error) {
+      setErrorMessage(error instanceof ApiError ? error.message : "Something went wrong. Please try again.");
+    } finally {
+      setIsChecking(false);
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      busy={isChecking}
+      title="Verify a permit"
+      subtitle="At the exam room: check that the permit is genuine before admitting the applicant."
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Close
+          </button>
+          <button type="submit" form="verify-permit-form" className="btn btn-primary" disabled={isChecking}>
+            {isChecking ? "Checking..." : "Check permit"}
+          </button>
+        </>
+      }
+    >
+      <form id="verify-permit-form" onSubmit={handleCheck} noValidate>
+        <div className="form-grid">
+          <div className="form-row">
+            <label htmlFor="verifyNumber">Permit no.</label>
+            <input id="verifyNumber" value={permitNumber} onChange={(e) => setPermitNumber(e.target.value)} placeholder="e.g. EP-000018" autoComplete="off" data-autofocus />
+          </div>
+          <div className="form-row">
+            <label htmlFor="verifyCode">Verification code</label>
+            <input id="verifyCode" value={code} onChange={(e) => setCode(e.target.value)} placeholder="e.g. 7KQ2-M9XA" autoComplete="off" />
+          </div>
+        </div>
+      </form>
+      {errorMessage ? (
+        <p className="form-error" role="alert">
+          {errorMessage}
+        </p>
+      ) : null}
+      {result ? (
+        result.authentic ? (
+          <div className="permit-verified" role="status">
+            <figure className="permit-verified-photo">
+              {photo.state === "ready" ? <img src={photo.url} alt={`Photo of ${result.applicantName}`} /> : <figcaption>{photo.state === "loading" ? "Loading photo" : "No photo on file"}</figcaption>}
+            </figure>
+            <div>
+              <StatusBadge status="Verified" label="Genuine permit" />
+              <p className="permit-verified-name">{result.applicantName}</p>
+              <p className="permit-verified-detail">
+                {result.examType} · {formatCalendarDate(result.examDate)} at {formatTime(result.examTime)}
+                {result.levelApplying ? ` · ${result.levelApplying}` : ""}
+              </p>
+              <p className="permit-verified-detail">Control no. {result.controlNumber}</p>
+              <p className="form-hint">Compare the photo and the name with the person in front of you.</p>
+            </div>
+          </div>
+        ) : (
+          <p className="permit-not-verified" role="alert">
+            <StatusBadge status="Rejected" label="Not verified" /> {result.message}
+          </p>
+        )
+      ) : null}
+    </Modal>
+  );
+}
+
 export default function AdminExamPermitsPage() {
   const { showToast } = useToast();
   const [permits, setPermits] = useState([]);
@@ -104,6 +198,7 @@ export default function AdminExamPermitsPage() {
   const [loadError, setLoadError] = useState(null);
   const [releasingUserId, setReleasingUserId] = useState(null);
   const [viewing, setViewing] = useState(null);
+  const [verifying, setVerifying] = useState(false);
   const [statusFilter, setStatusFilter] = useState("");
   const [documentsFilter, setDocumentsFilter] = useState("");
 
@@ -233,6 +328,11 @@ export default function AdminExamPermitsPage() {
           { label: "Released", value: releasedCount.toLocaleString() },
         ]}
         summaryNote="Ready to release means every required document is verified."
+        actions={
+          <button type="button" className="btn btn-secondary" onClick={() => setVerifying(true)}>
+            Verify a permit
+          </button>
+        }
         columns={columns}
         rows={rows}
         getRowKey={(row) => row.userId}
@@ -264,6 +364,7 @@ export default function AdminExamPermitsPage() {
         ]}
       />
 
+      {verifying ? <VerifyModal onClose={() => setVerifying(false)} /> : null}
       {viewing ? (
         <PermitModal
           permit={viewing}

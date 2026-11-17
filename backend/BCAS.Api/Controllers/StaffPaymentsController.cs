@@ -12,7 +12,7 @@ namespace BCAS.Api.Controllers;
 /// payment and verify or reject it. Support Staff verify payments; Admin can
 /// do everything Support Staff can.
 /// </summary>
-[Authorize(Roles = "SupportStaff,Admin")]
+[Authorize(Roles = "Accounting,Admin")]
 [ApiController]
 [Route("api/staff/payments")]
 public class StaffPaymentsController : ControllerBase

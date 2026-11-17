@@ -1,0 +1,19 @@
+/* Which exam a row on the staff Exam Results list is for. */
+.exam-type-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.exam-type-entrance {
+  background: var(--color-primary-tint-strong);
+  color: var(--color-primary-text);
+}
+
+.exam-type-scholarship {
+  background: var(--color-status-purple-bg, var(--color-status-amber-bg));
+  color: var(--color-status-purple-text, var(--color-status-amber-text));
+}

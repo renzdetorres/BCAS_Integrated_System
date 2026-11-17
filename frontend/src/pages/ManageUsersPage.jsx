@@ -34,7 +34,8 @@ function fullName(user) {
 
 const ROLE_HINTS = {
   Evaluator: "Screens scholarship applications and records verdicts.",
-  SupportStaff: "Verifies applicants' documents and answers inquiries.",
+  SupportStaff: "Releases exam permits and results to applicants, keeps applicant records and answers inquiries.",
+  Accounting: "Verifies entrance exam payments and records the SI number.",
   AcademicHead: "Makes final scholarship decisions for one department.",
   Admin: "Full access, including accounts and settings.",
 };

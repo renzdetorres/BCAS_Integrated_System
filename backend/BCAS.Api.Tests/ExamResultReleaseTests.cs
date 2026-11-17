@@ -124,7 +124,7 @@ public class ExamResultReleaseTests
     };
 
     private static ExamResultService Service(FakeResultRepository repository) =>
-        new(repository, null!, null!, null!, null!, null!, new FakeSchoolConfig(), NullLogger<ExamResultService>.Instance);
+        new(repository, null!, null!, null!, null!, null!, null!, new FakeSchoolConfig(), NullLogger<ExamResultService>.Instance);
 
     private sealed class FakeSchoolConfig : ISchoolConfigService
     {

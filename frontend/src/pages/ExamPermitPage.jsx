@@ -125,7 +125,7 @@ export default function ExamPermitPage() {
 
       {permit && (
         <div className="permit">
-          <ExamSlip permit={permit} />
+          <ExamSlip permit={permit} photoPath="/api/exam-permit/photo" />
           <button type="button" className="no-print" onClick={() => window.print()}>
             Print / Save as PDF
           </button>

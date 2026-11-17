@@ -31,6 +31,7 @@ public static class DatabaseStartupCheck
         ("table dbo.Notifications", "SELECT OBJECT_ID(N'dbo.Notifications', N'U')"),
         ("column ExamSchedules.Capacity", "SELECT COL_LENGTH(N'dbo.ExamSchedules', N'Capacity')"),
         ("column ExamResults.ReleasedAt", "SELECT COL_LENGTH(N'dbo.ExamResults', N'ReleasedAt')"),
+        ("column ScholarshipExamResults.ReleasedAt", "SELECT COL_LENGTH(N'dbo.ScholarshipExamResults', N'ReleasedAt')"),
         ("tables dbo.ExamResults/InterviewSchedules", "SELECT CASE WHEN OBJECT_ID(N'dbo.ExamResults', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.InterviewSchedules', N'U') IS NOT NULL THEN 1 END"),
         ("column AdmissionApplications.ApplicationSeq", "SELECT COL_LENGTH(N'dbo.AdmissionApplications', N'ApplicationSeq')"),
         ("tables dbo.ScholarshipExamResults/ScholarshipInterviewEvaluations", "SELECT CASE WHEN OBJECT_ID(N'dbo.ScholarshipExamResults', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.ScholarshipInterviewEvaluations', N'U') IS NOT NULL THEN 1 END"),
@@ -56,14 +57,30 @@ BEGIN
     EXEC (N'UPDATE dbo.ExamResults SET ReleasedAt = RecordedAt WHERE ReleasedAt IS NULL');
 END";
 
-        try
+        // The scholarship exam works the same way: recorded first, released later. Older results had already reached the applicant.
+        const string scholarshipExamResultsReleasedAt = @"
+IF OBJECT_ID(N'dbo.ScholarshipExamResults', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.ScholarshipExamResults', N'ReleasedAt') IS NULL
+BEGIN
+    ALTER TABLE dbo.ScholarshipExamResults ADD ReleasedAt DATETIME2(3) NULL;
+    EXEC (N'UPDATE dbo.ScholarshipExamResults SET ReleasedAt = RecordedAt WHERE ReleasedAt IS NULL');
+END";
+
+        // Payments are handled by accounting staff, so there is an Accounting role.
+        const string accountingRole = @"
+IF OBJECT_ID(N'dbo.Roles', N'U') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE RoleName = N'Accounting')
+    INSERT INTO dbo.Roles (RoleName) VALUES (N'Accounting');";
+
+        foreach (var (name, sql) in new[] { ("ExamResults.ReleasedAt", examResultsReleasedAt), ("ScholarshipExamResults.ReleasedAt", scholarshipExamResultsReleasedAt), ("the Accounting role", accountingRole) })
         {
-            await using var command = new SqlCommand(examResultsReleasedAt, connection);
-            await command.ExecuteNonQueryAsync();
-        }
-        catch (SqlException ex)
-        {
-            logger.LogError("Could not add ExamResults.ReleasedAt automatically ({Message}). Run database/schema.sql against this database.", ex.Message);
+            try
+            {
+                await using var command = new SqlCommand(sql, connection);
+                await command.ExecuteNonQueryAsync();
+            }
+            catch (SqlException ex)
+            {
+                logger.LogError("Could not add {Column} automatically ({Message}). Run database/schema.sql against this database.", name, ex.Message);
+            }
         }
     }
 

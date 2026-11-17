@@ -27,6 +27,8 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE RoleName = N'Evaluator')
     INSERT INTO dbo.Roles (RoleName) VALUES (N'Evaluator');
 IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE RoleName = N'SupportStaff')
     INSERT INTO dbo.Roles (RoleName) VALUES (N'SupportStaff');
+IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE RoleName = N'Accounting')
+    INSERT INTO dbo.Roles (RoleName) VALUES (N'Accounting');
 IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE RoleName = N'AcademicHead')
     INSERT INTO dbo.Roles (RoleName) VALUES (N'AcademicHead');
 IF NOT EXISTS (SELECT 1 FROM dbo.Roles WHERE RoleName = N'Admin')
@@ -2079,6 +2081,18 @@ BEGIN
         CONSTRAINT FK_ScholarshipExamResults_RecordedBy FOREIGN KEY (RecordedByUserId) REFERENCES dbo.Users (UserId),
         CONSTRAINT CK_ScholarshipExamResults_Result CHECK (Result IN (N'Passed', N'Failed'))
     );
+END
+GO
+
+-- ScholarshipExamResults.ReleasedAt
+-- The scholarship exam follows the entrance exam's rule: the Evaluator records a score, Support Staff release it.
+-- ReleasedAt is NULL while a score is recorded but not released. Results from before this column had already
+-- reached the applicant, so they are marked released. Safe to re-run; the API also applies this at startup.
+IF OBJECT_ID(N'dbo.ScholarshipExamResults', N'U') IS NOT NULL
+   AND NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID(N'dbo.ScholarshipExamResults') AND name = N'ReleasedAt')
+BEGIN
+    ALTER TABLE dbo.ScholarshipExamResults ADD ReleasedAt DATETIME2(3) NULL;
+    EXEC (N'UPDATE dbo.ScholarshipExamResults SET ReleasedAt = RecordedAt WHERE ReleasedAt IS NULL');
 END
 GO
 

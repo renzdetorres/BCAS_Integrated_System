@@ -1,0 +1,212 @@
+/* The exam roster: a controls bar on screen, and a letterhead sheet that prints on A4. */
+
+.roster-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  max-width: 960px;
+  margin: 0 auto var(--space-4);
+}
+
+.roster-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.roster-filters .form-row {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  min-width: 200px;
+}
+
+.roster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.roster-actions .btn {
+  gap: var(--space-2);
+}
+
+.roster-sheet {
+  max-width: 960px;
+  margin: 0 auto var(--space-8);
+  padding: 32px 36px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: #fff;
+  color: #1a1a1a;
+  box-shadow: var(--shadow-xs);
+  font-size: 14px;
+}
+
+.roster-letterhead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 2px solid #1b4332;
+}
+
+.roster-school {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #1b4332;
+}
+
+.roster-office {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #444;
+}
+
+.roster-title {
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.roster-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+
+.roster-meta dt {
+  font-size: 11.5px;
+  color: #555;
+}
+
+.roster-meta dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.roster-empty {
+  margin: var(--space-6) 0;
+  text-align: center;
+  color: #555;
+}
+
+.roster-table-wrap {
+  overflow-x: auto;
+}
+
+.roster-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.roster-table th,
+.roster-table td {
+  padding: 8px 10px;
+  border: 1px solid #8a948e;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.roster-table th {
+  background: #eef3ee;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.roster-table td:first-child {
+  width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.roster-name {
+  font-weight: 600;
+}
+
+.roster-exam {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #555;
+}
+
+/* Tall enough to sign in. */
+.roster-signature {
+  min-width: 170px;
+  height: 40px;
+}
+
+.roster-sign {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-8);
+  margin-top: var(--space-8);
+}
+
+.roster-sign-line {
+  display: block;
+  height: 36px;
+  border-bottom: 1px solid #111;
+}
+
+.roster-sign p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #444;
+}
+
+@media (max-width: 700px) {
+  .roster-sheet {
+    padding: 20px 14px;
+  }
+
+  .roster-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roster-sign {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .roster-sheet {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .roster-table tr {
+    break-inside: avoid;
+  }
+
+  .roster-sheet * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

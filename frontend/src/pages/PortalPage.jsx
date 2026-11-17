@@ -5,6 +5,7 @@ import "./PortalPage.css";
 const PORTAL_LABELS = {
   Evaluator: "Evaluator Portal",
   SupportStaff: "Support Staff Portal",
+  Accounting: "Accounting Portal",
   AcademicHead: "Academic Head Portal",
 };
 

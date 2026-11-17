@@ -44,6 +44,7 @@ public class ExamResultService : IExamResultService
     private readonly IExamScheduleRepository _examScheduleRepository;
     private readonly IUserRepository _userRepository;
     private readonly INotificationDispatchService _notifications;
+    private readonly IInterviewRepository _interviewRepository;
     private readonly ISchoolConfigService _schoolConfig;
     private readonly ILogger<ExamResultService> _logger;
 
@@ -54,9 +55,11 @@ public class ExamResultService : IExamResultService
         IExamScheduleRepository examScheduleRepository,
         IUserRepository userRepository,
         INotificationDispatchService notifications,
+        IInterviewRepository interviewRepository,
         ISchoolConfigService schoolConfig,
         ILogger<ExamResultService> logger)
     {
+        _interviewRepository = interviewRepository;
         _schoolConfig = schoolConfig;
         _repository = repository;
         _applicationsService = applicationsService;
@@ -107,10 +110,18 @@ public class ExamResultService : IExamResultService
 
         var remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
         var examDate = await _repository.GetBookedExamDateAsync(item.UserId, cancellationToken);
+        var previousResult = item.Result;
         var corrected = await _repository.UpdatePendingAsync(applicationId, result, score, remarks, examDate, recordedByUserId, cancellationToken);
         if (!corrected)
         {
             await _repository.InsertAsync(applicationId, item.UserId, result, score, remarks, examDate, recordedByUserId, cancellationToken);
+        }
+
+        // A passing score sends the applicant to their department's Academic Head straight away, so the interview can be
+        // scheduled before the result is released. (Once per pass: correcting a score that already passed sends nothing more.)
+        if (result == "Passed" && previousResult != "Passed")
+        {
+            await NotifyAcademicHeadsAsync(item, cancellationToken);
         }
 
         _logger.LogInformation("Exam score recorded for application {ApplicationId} by {UserId} (result {Result}, awaiting release)", applicationId, recordedByUserId, result);
@@ -164,10 +175,45 @@ public class ExamResultService : IExamResultService
         if (applicant is not null)
         {
             await _notifications.NotifyExamResultAsync(item.UserId, applicant.Email, applicant.FirstName, result, cancellationToken);
+
+            // The interview schedule the Academic Head set beforehand goes out with the result, so a passed applicant
+            // gets everything at once and doesn't have to wait for a second message.
+            if (result == "Passed" && item.InterviewDate is not null && item.InterviewTime is not null && item.InterviewLocation is not null)
+            {
+                await _notifications.NotifyInterviewScheduledAsync(
+                    item.UserId, applicant.Email, applicant.FirstName, item.InterviewDate.Value, item.InterviewTime.Value, item.InterviewLocation, null, cancellationToken);
+            }
         }
 
         _logger.LogInformation("Exam result {Result} released for application {ApplicationId} by {UserId}", result, applicationId, releasedByUserId);
         return (await _repository.GetQueueItemAsync(applicationId, cancellationToken))!;
+    }
+
+    /// <summary>Tells the active Academic Heads of the applicant's department that someone passed and is ready to be scheduled.</summary>
+    private async Task NotifyAcademicHeadsAsync(ExamResultQueueItem item, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(item.Department)) return;
+
+        try
+        {
+            var heads = (await _userRepository.GetAllAsync(cancellationToken))
+                .Where(u => u.IsActive && u.RoleName == "AcademicHead" && string.Equals(u.Department, item.Department, StringComparison.Ordinal));
+            foreach (var head in heads)
+            {
+                await _notifications.NotifyStaffMessageAsync(
+                    head.UserId,
+                    head.Email,
+                    head.FirstName,
+                    "An applicant passed the exam: schedule the interview",
+                    $"{item.ApplicantName} ({item.CourseAppliedFor}) passed the entrance exam. Open Interviews & Results to set the interview date, time and place. They will see the result and the schedule together once Support Staff release it.",
+                    cancellationToken);
+            }
+        }
+        catch (Exception ex)
+        {
+            // Telling the Academic Head must never stop the score from being recorded.
+            _logger.LogWarning(ex, "Could not notify the Academic Head about application {ApplicationId}", item.ApplicationId);
+        }
     }
 
     public async Task<MyExamResultResponse> GetMyResultAsync(Guid userId, CancellationToken cancellationToken = default)

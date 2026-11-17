@@ -85,7 +85,7 @@ public class AdminReportsService : IAdminReportsService
             i.ReservedAt?.ToString("yyyy-MM-dd") ?? string.Empty,
         }).ToList();
 
-        return XlsxWriter.Write("Enrollment List", headers, rows);
+        return XlsxWriter.Write("Enrollment List", headers, rows, XlsxWriter.Letterhead("Enrollment List", DateTime.UtcNow.AddHours(8)));
     }
 
     public async Task<byte[]> ExportEnrollmentSummaryAsync(
@@ -107,7 +107,7 @@ public class AdminReportsService : IAdminReportsService
         rows.Add(new List<string> { "Application Type", "Count" });
         rows.AddRange(summary.ByApplicationType.Select(t => (IReadOnlyList<string>)new List<string> { t.ApplicationType, t.Count.ToString() }));
 
-        return XlsxWriter.Write("Enrollment Summary", headers, rows);
+        return XlsxWriter.Write("Enrollment Summary", headers, rows, XlsxWriter.Letterhead("Summary of Enrollment", DateTime.UtcNow.AddHours(8)));
     }
 
     public async Task<byte[]> ExportSectionFilesAsync(
@@ -128,7 +128,7 @@ public class AdminReportsService : IAdminReportsService
             }));
         }
 
-        return XlsxWriter.Write("File per Section", headers, rows);
+        return XlsxWriter.Write("File per Section", headers, rows, XlsxWriter.Letterhead("File per Section", DateTime.UtcNow.AddHours(8)));
     }
 
     public async Task<IReadOnlyList<ScholarshipApplicantListItemResponse>> GetScholarshipApplicantListAsync(

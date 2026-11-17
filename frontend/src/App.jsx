@@ -44,6 +44,7 @@ const ExamPermitPage = lazyPage(() => import("./pages/ExamPermitPage.jsx"));
 const ApplicationTrackingPage = lazyPage(() => import("./pages/ApplicationTrackingPage.jsx"));
 const ApplicationReceiptPage = lazyPage(() => import("./pages/ApplicationReceiptPage.jsx"));
 const ScholarshipFormPrintPage = lazyPage(() => import("./pages/ScholarshipFormPrintPage.jsx"));
+const ExamRosterPage = lazyPage(() => import("./pages/ExamRosterPage.jsx"));
 const ScholarshipScreeningPage = lazyPage(() => import("./pages/ScholarshipScreeningPage.jsx"));
 const ScholarshipSlotsPage = lazyPage(() => import("./pages/ScholarshipSlotsPage.jsx"));
 const EvaluatorSettingsPage = lazyPage(() => import("./pages/EvaluatorSettingsPage.jsx"));
@@ -129,6 +130,7 @@ export default function App() {
                 <Route path="/admin/interviews" element={<InterviewsPage />} />
                 <Route path="/admin/exam-schedules" element={<AdminExamSchedulesPage />} />
                 <Route path="/admin/exam-permits" element={<AdminExamPermitsPage />} />
+                <Route path="/admin/exam-roster" element={<ExamRosterPage />} />
                 <Route path="/admin/scholarships" element={<AdminScholarshipsPage />} />
                 <Route path="/admin/reservations" element={<AdminReservationsPage />} />
                 <Route path="/admin/audit-logs" element={<AdminAuditLogsPage />} />
@@ -154,17 +156,21 @@ export default function App() {
                   path="/academic-head/scholarship-applications/:applicationId"
                   element={<AcademicHeadReviewPage />}
                 />
+                <Route path="/academic-head/interviews" element={<InterviewsPage />} />
                 <Route path="/academic-head/scholarships" element={<AcademicHeadScholarshipsPage />} />
                 <Route path="/academic-head/scholarship-pipeline" element={<ScholarshipPipelinePage />} />
                 <Route path="/academic-head/announcements" element={<AcademicHeadAnnouncementsPage />} />
                 <Route path="/academic-head/reports" element={<AcademicHeadReportsPage />} />
                 <Route path="/academic-head/settings" element={<AcademicHeadSettingsPage />} />
               </Route>
+              <Route element={<RequireRole allowedRoles={["Accounting"]} />}>
+                <Route path="/accounting/payments" element={<StaffPaymentsPage />} />
+                <Route path="/accounting/settings" element={<SupportStaffSettingsPage />} />
+              </Route>
               <Route element={<RequireRole allowedRoles={["SupportStaff"]} />}>
-                <Route path="/support-staff/payments" element={<StaffPaymentsPage />} />
                 <Route path="/support-staff/exam-permits" element={<AdminExamPermitsPage />} />
+                <Route path="/support-staff/exam-roster" element={<ExamRosterPage />} />
                 <Route path="/support-staff/exam-results" element={<ExamResultsPage />} />
-                <Route path="/support-staff/interviews" element={<InterviewsPage />} />
                 <Route path="/support-staff/applicants" element={<SupportStaffApplicantsPage />} />
                 <Route path="/support-staff/settings" element={<SupportStaffSettingsPage />} />
               </Route>

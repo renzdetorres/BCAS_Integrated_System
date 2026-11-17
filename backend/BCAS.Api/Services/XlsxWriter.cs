@@ -14,7 +14,17 @@ namespace BCAS.Api.Services;
 /// </summary>
 public static class XlsxWriter
 {
-    public static byte[] Write(string sheetName, IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows)
+    /// <summary>The school's letterhead for report files: its name, the office, the report's title and when it was made.</summary>
+    public static IReadOnlyList<string> Letterhead(string reportTitle, DateTime generatedAt) => new[]
+    {
+        "Batangas College of Arts and Sciences, Inc.",
+        "Scholarship & Admissions Office",
+        reportTitle,
+        $"Generated {generatedAt:MMMM d, yyyy}",
+    };
+
+    /// <param name="letterhead">Lines placed above the table, each in its own row, followed by a blank row.</param>
+    public static byte[] Write(string sheetName, IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<string>? letterhead = null)
     {
         using var stream = new MemoryStream();
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
@@ -23,7 +33,7 @@ public static class XlsxWriter
             WriteEntry(archive, "_rels/.rels", RootRelsXml);
             WriteEntry(archive, "xl/workbook.xml", WorkbookXml(Escape(sheetName)));
             WriteEntry(archive, "xl/_rels/workbook.xml.rels", WorkbookRelsXml);
-            WriteEntry(archive, "xl/worksheets/sheet1.xml", WorksheetXml(headers, rows));
+            WriteEntry(archive, "xl/worksheets/sheet1.xml", WorksheetXml(headers, rows, letterhead));
         }
 
         return stream.ToArray();
@@ -66,16 +76,27 @@ public static class XlsxWriter
         "<Relationship Id=\"rId1\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet1.xml\"/>" +
         "</Relationships>";
 
-    private static string WorksheetXml(IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows)
+    private static string WorksheetXml(IReadOnlyList<string> headers, IReadOnlyList<IReadOnlyList<string>> rows, IReadOnlyList<string>? letterhead)
     {
         var sb = new StringBuilder();
         sb.Append("<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>");
         sb.Append("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>");
 
-        AppendRow(sb, 1, headers);
-        for (var i = 0; i < rows.Count; i++)
+        var next = 1;
+        if (letterhead is { Count: > 0 })
         {
-            AppendRow(sb, i + 2, rows[i]);
+            foreach (var line in letterhead)
+            {
+                AppendRow(sb, next++, new[] { line });
+            }
+
+            next++; // a blank row between the letterhead and the table
+        }
+
+        AppendRow(sb, next++, headers);
+        foreach (var row in rows)
+        {
+            AppendRow(sb, next++, row);
         }
 
         sb.Append("</sheetData></worksheet>");

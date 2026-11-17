@@ -49,6 +49,10 @@ export const getEnrollmentSummary = (academicYear) =>
 export const exportEnrollmentSummary = () =>
   downloadFile("/api/admin/reports/admission/enrollment-summary/export", null, "enrollment-summary.xlsx");
 
+/** The applicants who are ready for enrollment, laid out for importing into OASIS. */
+export const exportForOasis = (academicYear) =>
+  downloadFile("/api/admin/reports/admission/oasis-export", academicYear ? { academicYear } : null, "applicants-for-oasis.xlsx");
+
 export const getSectionFiles = () => getJson("/api/admin/reports/admission/section-files");
 export const exportSectionFiles = () =>
   downloadFile("/api/admin/reports/admission/section-files/export", null, "file-per-section.xlsx");

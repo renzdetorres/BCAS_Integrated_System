@@ -25,6 +25,9 @@ public class ScholarshipPipelineRow
     public string? ExamResult { get; set; }
     public decimal? ExamScore { get; set; }
     public string? ExamRemarks { get; set; }
+
+    /// <summary>A score is recorded but Support Staff have not released it yet, so the applicant and the later steps don't see it.</summary>
+    public bool ExamRecorded { get; set; }
     public decimal? InterviewScore { get; set; }
     public decimal? EssayScore { get; set; }
     public string? InterviewNotes { get; set; }
@@ -170,6 +173,9 @@ public class ScholarshipApplicantRowResponse
     public decimal? TotalScore { get; set; }
     public bool QualifiedForInterview { get; set; }
     public bool NeedsExamResult { get; set; }
+
+    /// <summary>A score is recorded and waits for Support Staff to release it (it is recorded and released under Exam Results).</summary>
+    public bool ExamRecorded { get; set; }
     public bool NeedsInterviewEvaluation { get; set; }
     public string AcademicYear { get; set; } = string.Empty;
     public DateTime SubmittedAt { get; set; }
@@ -238,7 +244,7 @@ SELECT sa.ApplicationId, sa.UserId, u.FirstName, u.LastName, u.Email, sc.Name AS
        ad.Department, sa.GradeAverage, sa.Status, sa.SubmittedAt,
        scr.Verdict,
        sel.ExamScheduleSelectionId, sel.ExamStatus,
-       er.Result AS ExamResult, er.Score AS ExamScore, er.Remarks AS ExamRemarks,
+       er.Result AS ExamResult, er.Score AS ExamScore, er.Remarks AS ExamRemarks, er.ReleasedAt AS ExamReleasedAt,
        ie.ApplicationId AS InterviewId, ie.InterviewScore, ie.EssayScore, ie.Notes AS InterviewNotes
 FROM dbo.ScholarshipApplications sa
 JOIN dbo.Users u ON u.UserId = sa.UserId
@@ -318,66 +324,12 @@ LEFT JOIN dbo.ScholarshipInterviewEvaluations ie ON ie.ApplicationId = sa.Applic
             .ToList();
     }
 
-    public async Task<ScholarshipApplicantRowResponse> RecordExamResultAsync(
-        Guid applicationId, RecordScholarshipExamResultRequest request, Guid recordedByUserId, CancellationToken cancellationToken = default)
-    {
-        var result = request.Result?.Trim() ?? string.Empty;
-        if (result is not ("Passed" or "Failed"))
-        {
-            throw new AdmissionStepException("The scholarship exam result must be Passed or Failed.");
-        }
-
-        var row = await GetRowAsync(applicationId, cancellationToken) ?? throw new ApplicationNotFoundException(applicationId);
-        if (row.Status != "Evaluation")
-        {
-            throw new AdmissionStepException("A scholarship exam result can only be recorded once the application has passed screening and is in Evaluation.");
-        }
-
-        var remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
-        await using (var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken))
-        {
-            const string sql = @"
-MERGE dbo.ScholarshipExamResults WITH (HOLDLOCK) AS target
-USING (SELECT @ApplicationId AS ApplicationId) AS source
-ON target.ApplicationId = source.ApplicationId
-WHEN MATCHED THEN UPDATE SET Result = @Result, Score = @Score, Remarks = @Remarks, RecordedByUserId = @By, RecordedAt = SYSUTCDATETIME()
-WHEN NOT MATCHED THEN INSERT (ApplicationId, Result, Score, Remarks, RecordedByUserId) VALUES (@ApplicationId, @Result, @Score, @Remarks, @By);";
-
-            await using var command = new SqlCommand(sql, connection);
-            command.Parameters.Add(new SqlParameter("@ApplicationId", SqlDbType.UniqueIdentifier) { Value = applicationId });
-            command.Parameters.Add(new SqlParameter("@Result", SqlDbType.NVarChar, 10) { Value = result });
-            command.Parameters.Add(new SqlParameter("@Score", SqlDbType.Decimal) { Precision = 5, Scale = 2, Value = (object?)request.Score ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@Remarks", SqlDbType.NVarChar, 500) { Value = (object?)remarks ?? DBNull.Value });
-            command.Parameters.Add(new SqlParameter("@By", SqlDbType.UniqueIdentifier) { Value = recordedByUserId });
-            await command.ExecuteNonQueryAsync(cancellationToken);
-        }
-
-        // A failed exam closes the scholarship and points the applicant to regular admission.
-        if (result == "Failed")
-        {
-            await _applicationsService.UpdateStatusAsync(
-                applicationId,
-                new UpdateApplicationStatusRequest
-                {
-                    Category = "Scholarship",
-                    Status = "Rejected",
-                    Remarks = "Scholarship exam not passed. Proceed with the regular admission process.",
-                    SuppressNotification = true,
-                },
-                recordedByUserId,
-                cancellationToken);
-        }
-
-        var applicant = await _userRepository.GetByIdAsync(row.UserId, cancellationToken);
-        if (applicant is not null)
-        {
-            await _notifications.NotifyScholarshipExamResultAsync(
-                row.UserId, applicant.Email, applicant.FirstName, result == "Passed", row.ScholarshipName, cancellationToken);
-        }
-
-        _logger.LogInformation("Scholarship exam {Result} recorded for {ApplicationId} by {UserId}", result, applicationId, recordedByUserId);
-        return ToApplicantRow((await GetRowAsync(applicationId, cancellationToken))!);
-    }
+    // The scholarship exam result is recorded and released on the staff Exam Results list, the same way the entrance exam's is
+    // (see ScholarshipExamResultService), so there is one way in and a score is never shown before it is released.
+    public Task<ScholarshipApplicantRowResponse> RecordExamResultAsync(
+        Guid applicationId, RecordScholarshipExamResultRequest request, Guid recordedByUserId, CancellationToken cancellationToken = default) =>
+        throw new AdmissionStepException(
+            "Scholarship exam results are recorded and released under Exam Results: the Evaluator records the score, then Support Staff release it.");
 
     public async Task<ScholarshipApplicantRowResponse> RecordInterviewAsync(
         Guid applicationId, RecordScholarshipInterviewRequest request, Guid evaluatedByUserId, CancellationToken cancellationToken = default)
@@ -483,9 +435,11 @@ ORDER BY sa.SubmittedAt DESC;";
                 Verdict = Text("Verdict"),
                 ExamScheduled = !reader.IsDBNull(reader.GetOrdinal("ExamScheduleSelectionId")),
                 ExamStatus = Text("ExamStatus"),
-                ExamResult = Text("ExamResult"),
-                ExamScore = Number("ExamScore"),
-                ExamRemarks = Text("ExamRemarks"),
+                // A recorded score only counts once it has been released; until then it is only "recorded".
+                ExamResult = reader.IsDBNull(reader.GetOrdinal("ExamReleasedAt")) ? null : Text("ExamResult"),
+                ExamScore = reader.IsDBNull(reader.GetOrdinal("ExamReleasedAt")) ? null : Number("ExamScore"),
+                ExamRemarks = reader.IsDBNull(reader.GetOrdinal("ExamReleasedAt")) ? null : Text("ExamRemarks"),
+                ExamRecorded = !reader.IsDBNull(reader.GetOrdinal("ExamResult")) && reader.IsDBNull(reader.GetOrdinal("ExamReleasedAt")),
                 InterviewScore = Number("InterviewScore"),
                 EssayScore = Number("EssayScore"),
                 InterviewNotes = Text("InterviewNotes"),
@@ -499,7 +453,7 @@ ORDER BY sa.SubmittedAt DESC;";
     private static ScholarshipApplicantRowResponse ToApplicantRow(ScholarshipPipelineRow r)
     {
         var progress = ScholarshipTracker.Build(r);
-        var examStatus = r.ExamResult ?? (r.ExamStatus == "ExamDone" ? "Taken" : r.ExamScheduled ? "Scheduled" : "Not yet");
+        var examStatus = r.ExamResult ?? (r.ExamRecorded ? "Recorded" : r.ExamStatus == "ExamDone" ? "Taken" : r.ExamScheduled ? "Scheduled" : "Not yet");
 
         return new ScholarshipApplicantRowResponse
         {
@@ -520,6 +474,7 @@ ORDER BY sa.SubmittedAt DESC;";
             TotalScore = ScholarshipTracker.TotalScore(r),
             QualifiedForInterview = r.ExamResult == "Passed" && r.Status != "Rejected",
             NeedsExamResult = r.Status == "Evaluation" && r.ExamResult is null,
+            ExamRecorded = r.ExamRecorded,
             NeedsInterviewEvaluation = r.Status == "Evaluation" && r.ExamResult == "Passed",
             AcademicYear = ScholarshipTracker.AcademicYearOf(r.SubmittedAt),
             SubmittedAt = r.SubmittedAt,

@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   getScholarshipApplicants,
   getScholarshipSummary,
   getTopGrantees,
-  recordScholarshipExamResult,
   recordScholarshipInterview,
 } from "../api/scholarshipPipelineApi.js";
 import { ApiError } from "../api/apiClient.js";
@@ -21,89 +20,11 @@ import "./ScholarshipPipelinePage.css";
 
 const SCHOLARSHIP_LEVELS = ["Grade 7", "Grade 11", "First Year College"];
 
-const EXAM_TONE = { Passed: "Approved", Failed: "Rejected", Taken: "UnderReview", Scheduled: "UnderReview", "Not yet": "Pending" };
+const EXAM_TONE = { Passed: "Approved", Failed: "Rejected", Recorded: "Pending", Taken: "UnderReview", Scheduled: "UnderReview", "Not yet": "Pending" };
 
 function academicYears(now = new Date()) {
   const start = now.getMonth() >= 5 ? now.getFullYear() : now.getFullYear() - 1;
   return Array.from({ length: 5 }, (_, i) => `${start - i}-${start - i + 1}`);
-}
-
-function ExamModal({ row, onClose, onSaved }) {
-  const { showToast } = useToast();
-  const [result, setResult] = useState("Passed");
-  const [score, setScore] = useState("");
-  const [remarks, setRemarks] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState(null);
-
-  async function handleSave() {
-    setIsSaving(true);
-    setErrorMessage(null);
-    try {
-      await recordScholarshipExamResult(row.applicationId, { result, score, remarks: remarks.trim() });
-      showToast(result === "Passed" ? "Recorded. The applicant is qualified for the interview and essay." : "Recorded. The scholarship is closed and the applicant is pointed to regular admission.");
-      await onSaved();
-      onClose();
-    } catch (error) {
-      setErrorMessage(error instanceof ApiError ? error.message : "Something went wrong. Please try again.");
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
-  return (
-    <Modal
-      open
-      onClose={onClose}
-      busy={isSaving}
-      title="Scholarship exam result"
-      subtitle={`${row.applicantName} · ${row.scholarshipName}`}
-      footer={
-        <>
-          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSaving}>
-            Cancel
-          </button>
-          <button type="button" className="btn btn-primary" onClick={handleSave} disabled={isSaving}>
-            {isSaving ? "Saving..." : "Record result"}
-          </button>
-        </>
-      }
-    >
-      {errorMessage && (
-        <p className="form-error" role="alert">
-          {errorMessage}
-        </p>
-      )}
-      <fieldset className="choice-group">
-        <legend className="form-section-title" style={{ marginTop: 0 }}>
-          Result
-        </legend>
-        <div className="choice-grid choice-grid-3">
-          {["Passed", "Failed"].map((value) => (
-            <label key={value} className={`choice-tile${result === value ? " choice-tile-checked" : ""}`}>
-              <input type="radio" name="scholarship-result" value={value} checked={result === value} onChange={() => setResult(value)} />
-              <span className="choice-tile-title">{value}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <p className="form-note">
-        {result === "Passed"
-          ? "The applicant becomes qualified for the interview and essay."
-          : "The scholarship application is closed and the applicant is advised to continue with regular admission."}
-      </p>
-      <div className="form-grid">
-        <div className="form-row">
-          <label htmlFor="exam-score">Score (optional)</label>
-          <input id="exam-score" type="number" min="0" max="100" step="0.01" value={score} onChange={(e) => setScore(e.target.value)} />
-        </div>
-      </div>
-      <div className="form-row">
-        <label htmlFor="exam-remarks">Remarks (optional)</label>
-        <textarea id="exam-remarks" rows={3} maxLength={500} value={remarks} onChange={(e) => setRemarks(e.target.value)} />
-      </div>
-    </Modal>
-  );
 }
 
 function InterviewModal({ row, onClose, onSaved }) {
@@ -269,6 +190,9 @@ export function Grantees() {
 export default function ScholarshipPipelinePage() {
   const { session } = useSession();
   const canRecord = session.role === "Admin" || session.role === "Evaluator";
+  const navigate = useNavigate();
+  // The scholarship exam score is recorded and released on the Exam Results list, like the entrance exam's.
+  const examResultsPath = session.role === "Admin" ? "/admin/exam-results" : "/evaluator/exam-results";
   const [summary, setSummary] = useState(null);
   const [rows, setRows] = useState([]);
   const [filter, setFilter] = useState("all");
@@ -355,8 +279,10 @@ export default function ScholarshipPipelinePage() {
       searchable: false,
       render: (row) => {
         if (!canRecord) return null;
+        if (row.needsExamResult && row.examRecorded)
+          return <span className="ui-cell-muted">Score recorded, waiting for release</span>;
         if (row.needsExamResult)
-          return <RowAction label="Record exam" icon="pencil" onClick={() => setActive({ mode: "exam", row })} ariaLabel={`Record ${row.applicantName}'s scholarship exam result`} />;
+          return <RowAction label="Exam Results" icon="chevron-right" onClick={() => navigate(examResultsPath)} ariaLabel={`Record ${row.applicantName}'s scholarship exam score under Exam Results`} />;
         if (row.needsInterviewEvaluation)
           return <RowAction label="Score interview" icon="pencil" onClick={() => setActive({ mode: "interview", row })} ariaLabel={`Score ${row.applicantName}'s interview and essay`} />;
         return null;
@@ -405,7 +331,6 @@ export default function ScholarshipPipelinePage() {
 
       <Grantees />
 
-      {active?.mode === "exam" && <ExamModal row={active.row} onClose={() => setActive(null)} onSaved={load} />}
       {active?.mode === "interview" && <InterviewModal row={active.row} onClose={() => setActive(null)} onSaved={load} />}
     </AppLayout>
   );

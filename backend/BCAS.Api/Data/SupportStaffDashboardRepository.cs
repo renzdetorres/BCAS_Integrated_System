@@ -55,6 +55,22 @@ FROM dbo.ExamPayments;";
             }
         }
 
+        const string releaseCountsSql = @"
+SELECT
+    (SELECT COUNT(*) FROM dbo.ExamScheduleSelections WHERE IsPermitReleased = 0) AS PermitsToRelease,
+    (SELECT COUNT(*) FROM dbo.ExamResults WHERE ReleasedAt IS NULL)
+        + (SELECT COUNT(*) FROM dbo.ScholarshipExamResults WHERE ReleasedAt IS NULL) AS ResultsToRelease;";
+
+        await using (var command = new SqlCommand(releaseCountsSql, connection))
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
+        {
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                response.PermitsToReleaseCount = GetIntOrZero(reader, "PermitsToRelease");
+                response.ResultsToReleaseCount = GetIntOrZero(reader, "ResultsToRelease");
+            }
+        }
+
         const string totalApplicantsSql = @"
 SELECT COUNT(*)
 FROM dbo.Users u

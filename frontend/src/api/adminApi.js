@@ -1,6 +1,6 @@
 import { API_BASE_URL, ApiError, resolveErrorMessage } from "./apiClient.js";
 
-export const STAFF_ROLES = ["Evaluator", "SupportStaff", "AcademicHead", "Admin"];
+export const STAFF_ROLES = ["Evaluator", "SupportStaff", "Accounting", "AcademicHead", "Admin"];
 export const ALL_ROLES = ["Applicant", ...STAFF_ROLES];
 
 // The department an Academic Head is assigned to - scopes every applicant

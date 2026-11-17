@@ -1,4 +1,5 @@
 using BCAS.Api.Models;
+using BCAS.Api.Services;
 
 namespace BCAS.Api.Mapping;
 
@@ -24,6 +25,7 @@ public static class ExamPermitMappingExtensions
         Program = selection.Program,
         ApplicationNumber = selection.ApplicationNumber,
         ControlNumber = $"CN-{selection.ExamDate:yyyyMMdd}-{selection.ExamScheduleSelectionId:D4}",
+        VerificationCode = PermitAuthenticity.CodeFor(selection.UserId, $"EP-{selection.ExamScheduleSelectionId:D6}"),
     };
 
     public static ExamRescheduleRequestResponse ToResponse(this ExamRescheduleRequest request) => new()

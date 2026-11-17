@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { evaluateInterview, listInterviewQueue, scheduleInterview } from "../api/admissionStepsApi.js";
 import { ApiError } from "../api/apiClient.js";
+import { useSession } from "../context/SessionContext.jsx";
 import { useToast } from "../context/ToastContext.jsx";
 import { formatCalendarDate, formatDateTime } from "../utils/format.js";
 import AppLayout from "../components/layout/AppLayout.jsx";
@@ -61,14 +62,14 @@ function ScheduleModal({ row, onClose, onSaved }) {
       onClose={onClose}
       busy={isSaving}
       title={row.interviewDate ? "Reschedule interview" : "Schedule interview"}
-      subtitle={`${row.applicantName} · ${row.courseAppliedFor}`}
+      subtitle={`${row.applicantName} · ${row.courseAppliedFor}${row.awaitingResultRelease ? " · exam result not released yet" : ""}`}
       footer={
         <>
           <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSaving}>
             Cancel
           </button>
           <button type="button" className="btn btn-primary" onClick={handleSave} disabled={isSaving}>
-            {isSaving ? "Saving..." : "Save and notify"}
+            {isSaving ? "Saving..." : row.awaitingResultRelease ? "Save schedule" : "Save and notify"}
           </button>
         </>
       }
@@ -158,14 +159,14 @@ function EvaluateModal({ row, onClose, onSaved }) {
           {["Passed", "Failed"].map((value) => (
             <label key={value} className={`choice-tile${evaluation === value ? " choice-tile-checked" : ""}`}>
               <input type="radio" name="evaluation" value={value} checked={evaluation === value} onChange={() => setEvaluation(value)} />
-              <span className="choice-tile-title">{value}</span>
+              <span className="choice-tile-title">{value === "Passed" ? "Ready for enrollment" : "Not accepted"}</span>
             </label>
           ))}
         </div>
       </fieldset>
       <p className="form-note">
         {evaluation === "Passed"
-          ? "The application is approved and the applicant is told to proceed to enrollment."
+          ? "The applicant is ready for enrollment: the application is approved and they are told to proceed to enrollment."
           : "The application is closed and the applicant is notified."}
       </p>
       <div className="form-row">
@@ -193,6 +194,7 @@ function DetailModal({ row, onClose }) {
 }
 
 export default function InterviewsPage() {
+  const { session } = useSession();
   const [rows, setRows] = useState([]);
   const [filter, setFilter] = useState("NeedsSchedule");
   const [appliedFilter, setAppliedFilter] = useState("");
@@ -253,7 +255,12 @@ export default function InterviewsPage() {
       header: "Status",
       accessor: (row) => row.stage,
       sortable: true,
-      render: (row) => <StatusBadge status={STAGE_TONE[row.stage]} label={STAGE_LABEL[row.stage]} />,
+      render: (row) => (
+        <span className="interview-stage-cell">
+          <StatusBadge status={STAGE_TONE[row.stage]} label={STAGE_LABEL[row.stage]} />
+          {row.awaitingResultRelease ? <span className="interview-stage-note">Exam result not released yet</span> : null}
+        </span>
+      ),
     },
     {
       key: "action",
@@ -266,7 +273,11 @@ export default function InterviewsPage() {
         ) : row.stage === "Scheduled" ? (
           <span className="row-actions">
             <RowAction label="Reschedule" icon="calendar" onClick={() => setActive({ mode: "schedule", row })} ariaLabel={`Reschedule ${row.applicantName}'s interview`} />
-            <RowAction label="Record result" icon="pencil" onClick={() => setActive({ mode: "evaluate", row })} ariaLabel={`Record ${row.applicantName}'s interview result`} />
+            {row.awaitingResultRelease ? (
+              <span className="ui-cell-muted">Waiting for the result release</span>
+            ) : (
+              <RowAction label="Record result" icon="pencil" onClick={() => setActive({ mode: "evaluate", row })} ariaLabel={`Record ${row.applicantName}'s interview result`} />
+            )}
           </span>
         ) : (
           <RowAction label="View" icon="eye" onClick={() => setActive({ mode: "view", row })} ariaLabel={`View ${row.applicantName}'s admission result`} />
@@ -278,7 +289,11 @@ export default function InterviewsPage() {
     <AppLayout>
       <DataTable
         title="Interviews & Admission Results"
-        subtitle="Applicants who passed the entrance exam. Schedule their interview, then record the result: a pass tells them to proceed to enrollment."
+        subtitle={
+          session.role === "AcademicHead"
+            ? "Applicants from your department who passed the entrance exam. Set their interview as soon as the score is in: they receive the schedule together with their result. Then say whether they are ready for enrollment."
+            : "Applicants who passed the entrance exam. Schedule their interview, then record the result: a pass tells them to proceed to enrollment."
+        }
         columns={columns}
         rows={shown}
         getRowKey={(row) => row.applicationId}

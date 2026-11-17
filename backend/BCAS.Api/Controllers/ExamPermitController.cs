@@ -1,3 +1,4 @@
+using BCAS.Api.Data;
 using BCAS.Api.Exceptions;
 using BCAS.Api.Extensions;
 using BCAS.Api.Models;
@@ -13,10 +14,22 @@ namespace BCAS.Api.Controllers;
 public class ExamPermitController : ControllerBase
 {
     private readonly IExamPermitService _examPermitService;
+    private readonly IApplicantDocumentRepository _documentRepository;
 
-    public ExamPermitController(IExamPermitService examPermitService)
+    public ExamPermitController(IExamPermitService examPermitService, IApplicantDocumentRepository documentRepository)
     {
         _examPermitService = examPermitService;
+        _documentRepository = documentRepository;
+    }
+
+    /// <summary>The applicant's own 2x2 ID picture, printed on their exam permit.</summary>
+    [HttpGet("photo")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetMyPhoto(CancellationToken cancellationToken)
+    {
+        var file = await _documentRepository.GetFileAsync(User.GetUserId(), Constants.DocumentConstants.IdPicture, cancellationToken);
+        return file is null ? NotFound() : ExamPaymentController.ServeInline(this, file);
     }
 
     /// <summary>The signed-in applicant's exam permit - schedule and permit number.</summary>

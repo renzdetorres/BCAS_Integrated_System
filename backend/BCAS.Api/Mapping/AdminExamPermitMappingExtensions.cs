@@ -1,4 +1,5 @@
 using BCAS.Api.Models;
+using BCAS.Api.Services;
 
 namespace BCAS.Api.Mapping;
 
@@ -23,5 +24,7 @@ public static class AdminExamPermitMappingExtensions
         SchoolLastAttended = candidate.SchoolLastAttended,
         LevelApplying = candidate.LevelApplying,
         Program = candidate.Program,
+        ControlNumber = $"CN-{candidate.ExamDate:yyyyMMdd}-{candidate.ExamScheduleSelectionId:D4}",
+        VerificationCode = candidate.IsPermitReleased ? PermitAuthenticity.CodeFor(candidate.UserId, $"EP-{candidate.ExamScheduleSelectionId:D6}") : string.Empty,
     };
 }

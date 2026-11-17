@@ -23,4 +23,10 @@ public class SupportStaffDashboardResponse
 
     /// <summary>Total Applicant-role accounts.</summary>
     public int TotalApplicants { get; set; }
+
+    /// <summary>Exam slots an applicant has booked whose permit has not been released yet.</summary>
+    public int PermitsToReleaseCount { get; set; }
+
+    /// <summary>Exam scores the Evaluator has recorded (entrance and scholarship) that Support Staff have not released yet.</summary>
+    public int ResultsToReleaseCount { get; set; }
 }

@@ -27,6 +27,8 @@ if (!builder.Environment.IsDevelopment() && jwtOptions.SigningKeyProblem() is { 
 }
 
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+// The verification code printed on an exam permit is derived from the site's signing key.
+PermitAuthenticity.Configure(jwtOptions.SigningKey);
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<AttemptLimiter>();
 builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(180));
@@ -86,6 +88,8 @@ builder.Services.AddScoped<IAdmissionStatusReportService, AdmissionStatusReportS
 builder.Services.AddScoped<IScholarshipPipelineService, ScholarshipPipelineService>();
 builder.Services.AddScoped<IExamResultRepository, ExamResultRepository>();
 builder.Services.AddScoped<IExamResultService, ExamResultService>();
+builder.Services.AddScoped<IScholarshipExamResultRepository, ScholarshipExamResultRepository>();
+builder.Services.AddScoped<IScholarshipExamResultService, ScholarshipExamResultService>();
 builder.Services.AddScoped<IInterviewRepository, InterviewRepository>();
 builder.Services.AddScoped<IInterviewService, InterviewService>();
 builder.Services.AddScoped<IEvaluatorDashboardRepository, EvaluatorDashboardRepository>();
@@ -101,6 +105,8 @@ builder.Services.AddScoped<IAdminReservationRepository, AdminReservationReposito
 builder.Services.AddScoped<IAdminReservationsService, AdminReservationsService>();
 builder.Services.AddScoped<IAdminDocumentsRepository, AdminDocumentsRepository>();
 builder.Services.AddScoped<IAdminDocumentsService, AdminDocumentsService>();
+builder.Services.AddScoped<IOasisExportRepository, OasisExportRepository>();
+builder.Services.AddScoped<IOasisExportService, OasisExportService>();
 builder.Services.AddScoped<IAdminReportsRepository, AdminReportsRepository>();
 builder.Services.AddScoped<IAdminReportsService, AdminReportsService>();
 builder.Services.AddScoped<IAcademicHeadScholarshipsService, AcademicHeadScholarshipsService>();

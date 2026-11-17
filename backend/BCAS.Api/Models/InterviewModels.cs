@@ -41,6 +41,12 @@ public class InterviewQueueItem
     public string? Evaluation { get; set; }
     public string? EvaluationNotes { get; set; }
     public DateTime? EvaluatedAt { get; set; }
+
+    /// <summary>
+    /// The applicant passed the entrance exam and the score is recorded, but Support Staff have not released the
+    /// result yet. The interview can already be scheduled; the applicant sees the result and the schedule together on release.
+    /// </summary>
+    public bool AwaitingResultRelease { get; set; }
 }
 
 /// <summary>The queue row as sent to the browser, with a single status the page can filter on.</summary>
@@ -64,6 +70,9 @@ public class InterviewQueueItemResponse
     public string? Instructions { get; set; }
     public string? EvaluationNotes { get; set; }
     public DateTime? EvaluatedAt { get; set; }
+
+    /// <summary>The exam result is recorded as Passed but not released yet (see InterviewQueueItem).</summary>
+    public bool AwaitingResultRelease { get; set; }
 }
 
 public class ScheduleInterviewRequest

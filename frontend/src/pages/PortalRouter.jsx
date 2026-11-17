@@ -3,6 +3,7 @@ import ApplicantDashboardPage from "./ApplicantDashboardPage.jsx";
 import AdminDashboardPage from "./AdminDashboardPage.jsx";
 import AcademicHeadDashboardPage from "./AcademicHeadDashboardPage.jsx";
 import SupportStaffDashboardPage from "./SupportStaffDashboardPage.jsx";
+import AccountingDashboardPage from "./AccountingDashboardPage.jsx";
 import PortalPage from "./PortalPage.jsx";
 
 // RequireAuth guarantees session is set before this renders. Applicant gets
@@ -20,5 +21,6 @@ export default function PortalRouter() {
   if (session.role === "Evaluator") return <AdminDashboardPage />;
   if (session.role === "AcademicHead") return <AcademicHeadDashboardPage />;
   if (session.role === "SupportStaff") return <SupportStaffDashboardPage />;
+  if (session.role === "Accounting") return <AccountingDashboardPage />;
   return <PortalPage />;
 }

@@ -31,6 +31,7 @@ public static class FeatureCatalog
                 new("/admin/admission-slots", "Admission Slots", "Admission Management", "/api/admin/admission-slots"),
                 new("/admin/exam-schedules", "Exam Schedules", "Admission Management", "/api/admin/exam-schedules"),
                 new("/admin/exam-permits", "Exam Permits", "Admission Management", "/api/admin/exam-permits"),
+                new("/admin/exam-roster", "Exam Roster", "Admission Management"),
                 new("/admin/exam-results", "Exam Results", "Admission Management", "/api/staff/exam-results"),
                 new("/admin/interviews", "Interviews & Results", "Admission Management", "/api/staff/interviews"),
                 new("/admin/reservations", "Reservations", "Admission Management", "/api/admin/reservations"),
@@ -62,6 +63,7 @@ public static class FeatureCatalog
             },
             ["AcademicHead"] = new FeatureDefinition[]
             {
+                new("/academic-head/interviews", "Interviews & Results", "Admissions", "/api/staff/interviews"),
                 new("/academic-head/scholarships", "Scholarships", "Scholarship Oversight",
                     "/api/academic-head/scholarships", "/api/academic-head/scholarship-applications"),
                 new("/academic-head/scholarship-pipeline", "Exam & Grantees", "Scholarship Oversight", "/api/staff/scholarship-pipeline"),
@@ -70,12 +72,15 @@ public static class FeatureCatalog
             },
             ["SupportStaff"] = new FeatureDefinition[]
             {
-                new("/support-staff/payments", "Payment Verification", "Payments", "/api/staff/payments"),
                 new("/support-staff/exam-permits", "Exam Permits", "Payments", "/api/admin/exam-permits"),
+                new("/support-staff/exam-roster", "Exam Roster", "Payments"),
                 new("/support-staff/exam-results", "Exam Results", "Records", "/api/staff/exam-results"),
-                new("/support-staff/interviews", "Interviews & Results", "Records", "/api/staff/interviews"),
                 new("/support-staff/applicants", "Applicant Records", "Records", "/api/support-staff/applicants"),
                 new("/staff/inquiries", "Inquiries", "Records", "/api/staff/inquiries"),
+            },
+            ["Accounting"] = new FeatureDefinition[]
+            {
+                new("/accounting/payments", "Payment Verification", "Payments", "/api/staff/payments"),
             },
             ["Applicant"] = new FeatureDefinition[]
             {

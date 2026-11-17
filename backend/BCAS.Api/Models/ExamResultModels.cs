@@ -25,6 +25,9 @@ public class ExamResultRecord
 /// <summary>An applicant on the staff exam-results list: waiting for a result, or already given one.</summary>
 public class ExamResultQueueItem
 {
+    /// <summary>Entrance Exam or Scholarship Exam. The list holds both; ApplicationId is that exam's own application.</summary>
+    public string ExamType { get; set; } = "Entrance Exam";
+
     public Guid ApplicationId { get; set; }
     public Guid UserId { get; set; }
     public string ApplicantName { get; set; } = string.Empty;
@@ -47,6 +50,12 @@ public class ExamResultQueueItem
 
     /// <summary>When the latest result was released to the applicant; null while it is recorded and waiting for Support Staff.</summary>
     public DateTime? ReleasedAt { get; set; }
+
+    /// <summary>The interview the Academic Head has already scheduled for this applicant, released together with a Passed result.</summary>
+    public DateOnly? InterviewDate { get; set; }
+
+    public TimeOnly? InterviewTime { get; set; }
+    public string? InterviewLocation { get; set; }
 }
 
 /// <summary>

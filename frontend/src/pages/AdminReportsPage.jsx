@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   exportEnrollmentSummary,
+  exportForOasis,
   exportSectionFiles,
   getApplicationFunnel,
   getApplicationTrend,
@@ -36,6 +37,7 @@ const REPORTS = [
   { key: "admissionPerLevel", category: "Admission", label: "Admission per Level" },
   { key: "admissionResults", category: "Admission", label: "Admission Results" },
   { key: "applicantStatus", category: "Admission", label: "Applicant Status" },
+  { key: "oasisExport", category: "Admission", label: "Export for OASIS" },
   { key: "scholarshipApplicants", category: "Scholarship", label: "Scholarship Applicants List" },
   { key: "scholarshipQualified", category: "Scholarship", label: "Qualified Applicants" },
   { key: "scholarshipGrantees", category: "Scholarship", label: "Scholarship Grantees" },
@@ -392,6 +394,45 @@ function ScholarshipSlotsReport() {
   );
 }
 
+/** A file of the applicants who are ready for enrollment, to import into OASIS (the system itself is not linked to OASIS yet). */
+function OasisExportReport() {
+  const [academicYear, setAcademicYear] = useState("");
+  const [isExporting, setIsExporting] = useState(false);
+  const { errorMessage, runReport } = useReportError();
+
+  async function handleExport() {
+    setIsExporting(true);
+    await runReport(async () => {
+      await exportForOasis(academicYear.trim());
+      return true;
+    });
+    setIsExporting(false);
+  }
+
+  return (
+    <Card className="report-card">
+      <div className="report-card-header">
+        <h2>Export for OASIS</h2>
+        <button type="button" onClick={handleExport} disabled={isExporting}>
+          {isExporting ? "Exporting..." : "Download Excel file"}
+        </button>
+      </div>
+
+      <ReportError message={errorMessage} />
+
+      <p className="report-note">
+        Every applicant who is ready for enrollment (approved after the interview), with the details OASIS asks for: name, birth
+        date, contact, address, level and program, academic year and parent or guardian. Import the file into OASIS to enroll them
+        there.
+      </p>
+      <div className="form-row">
+        <label htmlFor="oasis-year">Academic year (optional)</label>
+        <input id="oasis-year" value={academicYear} onChange={(event) => setAcademicYear(event.target.value)} placeholder="e.g. 2026-2027, or leave blank for all" maxLength={9} />
+      </div>
+    </Card>
+  );
+}
+
 function EnrollmentSummaryReport() {
   const [summary, setSummary] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -722,6 +763,7 @@ const REPORT_COMPONENTS = {
   scholarshipApplicants: ScholarshipApplicantListReport,
   scholarshipResults: ScholarshipResultsReport,
   applicantStatus: ApplicantStatusReport,
+  oasisExport: OasisExportReport,
 };
 
 export default function AdminReportsPage() {

@@ -200,12 +200,16 @@ public class RoleFeatureTests
     }
 
     [Fact]
-    public void Support_Staff_keeps_payments_results_records_and_inquiries()
+    public void Support_Staff_keep_permits_results_records_and_inquiries_but_not_payments_or_interviews()
     {
-        foreach (var key in new[] { "/support-staff/payments", "/support-staff/exam-results", "/support-staff/applicants", "/staff/inquiries" })
+        foreach (var key in new[] { "/support-staff/exam-permits", "/support-staff/exam-results", "/support-staff/applicants", "/staff/inquiries" })
         {
             Assert.True(Has("SupportStaff", key), key);
         }
+
+        // Payments are Accounting's, and interviews are the Academic Head's.
+        Assert.False(Has("SupportStaff", "/support-staff/payments"));
+        Assert.False(Has("SupportStaff", "/support-staff/interviews"));
     }
 
     [Fact]

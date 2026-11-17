@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace BCAS.Api.Controllers;
 
 /// <summary>Support Staff-facing self-service settings (BISAASS-55): own profile details and password.</summary>
-[Authorize(Roles = "SupportStaff")]
+[Authorize(Roles = "SupportStaff,Accounting")]
 [ApiController]
 [Route("api/support-staff/settings")]
 public class SupportStaffSettingsController : ControllerBase

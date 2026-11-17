@@ -19,6 +19,7 @@ public static class AuthConstants
     {
         "Evaluator",
         "SupportStaff",
+        "Accounting",
         "AcademicHead",
         "Admin",
     };

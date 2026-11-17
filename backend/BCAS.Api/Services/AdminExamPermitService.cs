@@ -31,6 +31,38 @@ public class AdminExamPermitService : IAdminExamPermitService
         _notificationDispatchService = notificationDispatchService;
     }
 
+    public async Task<PermitVerificationResponse> VerifyAsync(string permitNumber, string? code, CancellationToken cancellationToken = default)
+    {
+        var number = (permitNumber ?? string.Empty).Trim();
+        var candidates = await _examScheduleRepository.GetAllSelectionsWithApplicantsAsync(cancellationToken);
+        var candidate = candidates.FirstOrDefault(c =>
+            c.IsPermitReleased && string.Equals($"EP-{c.ExamScheduleSelectionId:D6}", number, StringComparison.OrdinalIgnoreCase));
+
+        // The same answer for "no such permit" and "wrong code", so the check can't be used to find out which numbers exist.
+        if (candidate is null || !PermitAuthenticity.Matches(candidate.UserId, $"EP-{candidate.ExamScheduleSelectionId:D6}", code))
+        {
+            return new PermitVerificationResponse
+            {
+                Authentic = false,
+                Message = "This permit could not be verified. Check the permit number and the verification code, and do not admit the applicant on it until they are confirmed.",
+            };
+        }
+
+        return new PermitVerificationResponse
+        {
+            Authentic = true,
+            Message = "Genuine permit. Check the photo and the name against the applicant.",
+            UserId = candidate.UserId,
+            PermitNumber = $"EP-{candidate.ExamScheduleSelectionId:D6}",
+            ApplicantName = candidate.ApplicantName,
+            ExamType = candidate.ExamType,
+            ExamDate = candidate.ExamDate,
+            ExamTime = candidate.ExamTime,
+            LevelApplying = candidate.LevelApplying,
+            ControlNumber = $"CN-{candidate.ExamDate:yyyyMMdd}-{candidate.ExamScheduleSelectionId:D4}",
+        };
+    }
+
     public async Task<IReadOnlyList<AdminExamPermitListItemResponse>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var candidates = await _examScheduleRepository.GetAllSelectionsWithApplicantsAsync(cancellationToken);

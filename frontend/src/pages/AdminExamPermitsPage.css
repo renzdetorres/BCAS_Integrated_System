@@ -52,3 +52,65 @@
   font: var(--text-dense);
   color: var(--color-text-secondary);
 }
+
+/* The verify-a-permit dialog: the result, with the holder's photo to compare against the person at the door. */
+.permit-verified {
+  display: flex;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-status-green-bg);
+}
+
+.permit-verified-photo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 104px;
+  height: 104px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+.permit-verified-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.permit-verified-photo figcaption {
+  padding: 6px;
+  font-size: 0.72rem;
+  text-align: center;
+  color: var(--color-text-tertiary);
+}
+
+.permit-verified-name {
+  margin: var(--space-2) 0 2px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.permit-verified-detail {
+  margin: 0;
+  font: var(--text-dense);
+  color: var(--color-text-secondary);
+}
+
+.permit-not-verified {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-status-red-bg);
+  color: var(--color-status-red-text);
+}
+
+@media (max-width: 480px) {
+  .permit-verified {
+    flex-direction: column;
+  }
+}
