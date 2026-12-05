@@ -1,0 +1,24 @@
+# IDE and OS files
+.vs/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Build and publish output (any project)
+**/bin/
+**/obj/
+**/publish/
+**/publish-production/
+
+# Local settings, credentials and deploy profiles - never commit these
+**/appsettings.Development.json
+**/appsettings.Production.json
+*.user
+*.pubxml
+*.pubxml.user
+*.pubxml.backup
+*.pubxml.user.backup
+backend/BCAS.McpServer/appsettings.json
+
+# Files created by a mistyped PowerShell command (names that start with $)
+\$*
