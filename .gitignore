@@ -21,3 +21,6 @@ Thumbs.db
 
 # Files created by a mistyped PowerShell command (names that start with $)
 \$*
+
+# Local-only documents (kept on this machine, not published)
+docs/role-flowcharts/

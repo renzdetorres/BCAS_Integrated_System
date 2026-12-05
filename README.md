@@ -9,7 +9,7 @@ BCAS Integrated Scholarship and Admissions Application and Screening System.
 - `backend/BCAS.McpServer/` - MCP server that gives Claude access to the database (not part of the deployed site; its connection string and publish profiles stay out of git)
 - `frontend/` - React (Vite) app (`src/components`, `src/pages`, `src/api`, `src/styles`)
 - `database/` - SQL Server schema (`schema.sql`) and sample data
-- `docs/` - screenshots (`docs/screenshots/`) and the role flowcharts (`docs/role-flowcharts/`)
+- `docs/` - screenshots (`docs/screenshots/`)
 - `.github/` - the deploy workflow
 
 ## BISAASS-8: Applicant Self-Service Registration
