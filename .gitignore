@@ -18,7 +18,6 @@ Thumbs.db
 *.pubxml.user
 *.pubxml.backup
 *.pubxml.user.backup
-backend/BCAS.McpServer/appsettings.json
 
 # Files created by a mistyped PowerShell command (names that start with $)
 \$*
