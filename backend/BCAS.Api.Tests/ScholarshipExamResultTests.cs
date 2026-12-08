@@ -12,7 +12,7 @@ namespace BCAS.Api.Tests;
 public class ScholarshipExamResultTests
 {
     private static ScholarshipExamResultService Service(FakeResults repository) =>
-        new(repository, null!, null!, null!, new FakeConfig(), NullLogger<ScholarshipExamResultService>.Instance);
+        new(repository, null!, null!, null!, new FakeConfig(), new FakeScoreChanges(), NullLogger<ScholarshipExamResultService>.Instance);
 
     private static ExamResultQueueItem Taken() => new()
     {
@@ -169,5 +169,12 @@ public class ScholarshipExamResultTests
         }
 
         public Task<bool> ReleaseAsync(Guid applicationId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<bool> CorrectReleasedAsync(Guid applicationId, string result, decimal? score, Guid correctedByUserId, CancellationToken cancellationToken = default)
+        {
+            Item.Result = result;
+            Item.Score = score;
+            return Task.FromResult(true);
+        }
     }
 }

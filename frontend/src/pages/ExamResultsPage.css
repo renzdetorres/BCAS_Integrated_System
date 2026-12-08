@@ -17,3 +17,44 @@
   background: var(--color-status-purple-bg, var(--color-status-amber-bg));
   color: var(--color-status-purple-text, var(--color-status-amber-text));
 }
+
+/* Score history list inside the result dialog. */
+.score-history-title {
+  margin: var(--space-4, 1rem) 0 var(--space-2, 0.5rem);
+  font-size: 0.95rem;
+}
+
+.score-history {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+/* Bulk score entry: one row per applicant waiting for a score. */
+.bulk-score-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+}
+
+.bulk-score-table th,
+.bulk-score-table td {
+  text-align: left;
+  padding: 0.5rem 0.5rem 0.5rem 0;
+  border-bottom: 1px solid var(--color-border, rgba(0, 0, 0, 0.12));
+  vertical-align: middle;
+}
+
+.bulk-score-table input[type="number"] {
+  width: 6.5rem;
+}
+
+.form-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}

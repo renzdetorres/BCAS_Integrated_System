@@ -9,14 +9,17 @@ public class AdminScholarshipsService : IAdminScholarshipsService
 {
     private readonly IScholarshipRepository _scholarshipRepository;
     private readonly ISemesterService _semesterService;
-    private readonly ISuperAdminGuard _superAdminGuard;
+    private readonly IAdminGuard _adminGuard;
+
+    private readonly IScholarshipWaitlistService _waitlist;
 
     public AdminScholarshipsService(
-        IScholarshipRepository scholarshipRepository, ISemesterService semesterService, ISuperAdminGuard superAdminGuard)
+        IScholarshipRepository scholarshipRepository, ISemesterService semesterService, IAdminGuard adminGuard, IScholarshipWaitlistService waitlist)
     {
+        _waitlist = waitlist;
         _scholarshipRepository = scholarshipRepository;
         _semesterService = semesterService;
-        _superAdminGuard = superAdminGuard;
+        _adminGuard = adminGuard;
     }
 
     public async Task<IReadOnlyList<AdminScholarshipResponse>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -51,6 +54,8 @@ public class AdminScholarshipsService : IAdminScholarshipsService
             scholarshipId, request.Name.Trim(), request.ScholarshipType.Trim(), request.TotalSlots!.Value, request.MinimumGradeAverage, cancellationToken)
             ?? throw new ScholarshipNotFoundException(scholarshipId);
 
+        // More places may have been added: whoever has waited longest gets them.
+        await _waitlist.FillFreeSlotsAsync(forcedByUserId, cancellationToken);
         return updated.ToAdminResponse();
     }
 
@@ -64,6 +69,10 @@ public class AdminScholarshipsService : IAdminScholarshipsService
 
         var updated = await _scholarshipRepository.SetActiveStatusAsync(scholarshipId, isActive, cancellationToken)
             ?? throw new ScholarshipNotFoundException(scholarshipId);
+        if (isActive)
+        {
+            await _waitlist.FillFreeSlotsAsync(forcedByUserId, cancellationToken);
+        }
 
         return updated.ToAdminResponse();
     }
@@ -71,7 +80,7 @@ public class AdminScholarshipsService : IAdminScholarshipsService
     /// <summary>
     /// Changing a scholarship's terms mid-semester would change them under
     /// applicants already in its pipeline, so edits and deactivation wait
-    /// for the semester to end - unless a Super Admin forces them.
+    /// for the semester to end - unless an Admin forces them.
     /// </summary>
     private async Task EnsureNotLockedAsync(Guid? forcedByUserId, CancellationToken cancellationToken)
     {
@@ -83,6 +92,6 @@ public class AdminScholarshipsService : IAdminScholarshipsService
             throw new ScholarshipLockedException(ongoing.Name, ongoing.EndDate);
         }
 
-        await _superAdminGuard.EnsureAsync(forcedByUserId.Value, "force-edit a scholarship during an ongoing semester", cancellationToken);
+        await _adminGuard.EnsureAsync(forcedByUserId.Value, "force-edit a scholarship during an ongoing semester", cancellationToken);
     }
 }

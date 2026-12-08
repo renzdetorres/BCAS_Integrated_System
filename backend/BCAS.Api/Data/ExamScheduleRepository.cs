@@ -499,7 +499,8 @@ SELECT sel.ExamScheduleSelectionId, sel.UserId, u.FirstName, u.LastName, u.Email
        sel.ExamScheduleId, sch.DayType, sch.ExamDate, sch.ExamTime, sch.Venue,
        sel.SelectedAt, sel.IsPermitReleased, sel.PermitReleasedAt,
        sel.ExamType, sel.ExamFee, sel.InvoiceNumber,
-       app.PreviousSchool, app.Department, app.CourseAppliedFor
+       app.PreviousSchool, app.Department, app.CourseAppliedFor,
+       (SELECT COUNT(*) FROM dbo.ExamPermitIssues i WHERE i.UserId = sel.UserId) AS PermitsIssued
 FROM dbo.ExamScheduleSelections sel
 JOIN dbo.ExamSchedules sch ON sch.ExamScheduleId = sel.ExamScheduleId
 JOIN dbo.Users u ON u.UserId = sel.UserId
@@ -543,7 +544,8 @@ SELECT sel.ExamScheduleSelectionId, sel.UserId, u.FirstName, u.LastName, u.Email
        sel.ExamScheduleId, sch.DayType, sch.ExamDate, sch.ExamTime, sch.Venue,
        sel.SelectedAt, sel.IsPermitReleased, sel.PermitReleasedAt,
        sel.ExamType, sel.ExamFee, sel.InvoiceNumber,
-       app.PreviousSchool, app.Department, app.CourseAppliedFor
+       app.PreviousSchool, app.Department, app.CourseAppliedFor,
+       (SELECT COUNT(*) FROM dbo.ExamPermitIssues i WHERE i.UserId = sel.UserId) AS PermitsIssued
 FROM dbo.ExamScheduleSelections sel
 JOIN dbo.ExamSchedules sch ON sch.ExamScheduleId = sel.ExamScheduleId
 JOIN dbo.Users u ON u.UserId = sel.UserId
@@ -573,7 +575,12 @@ WHERE sel.UserId = @UserId;";
 UPDATE dbo.ExamScheduleSelections
 SET IsPermitReleased = 1, PermitReleasedAt = SYSUTCDATETIME(), PermitReleasedByUserId = @ReleasedByUserId,
     ExamFee = @ExamFee, InvoiceNumber = @InvoiceNumber
-WHERE UserId = @UserId AND IsPermitReleased = 0;";
+WHERE UserId = @UserId AND IsPermitReleased = 0;
+
+IF @@ROWCOUNT > 0
+    INSERT INTO dbo.ExamPermitIssues (UserId, ExamType, PermitNumber, IssuedByUserId)
+    SELECT UserId, ExamType, N'EP-' + RIGHT(N'000000' + CAST(ExamScheduleSelectionId AS NVARCHAR(10)), 6), @ReleasedByUserId
+    FROM dbo.ExamScheduleSelections WHERE UserId = @UserId;";
 
         await using (var command = new SqlCommand(updateSql, connection))
         {
@@ -607,5 +614,6 @@ WHERE UserId = @UserId AND IsPermitReleased = 0;";
         SchoolLastAttended = reader.IsDBNull(reader.GetOrdinal("PreviousSchool")) ? null : reader.GetString(reader.GetOrdinal("PreviousSchool")),
         LevelApplying = reader.IsDBNull(reader.GetOrdinal("Department")) ? null : reader.GetString(reader.GetOrdinal("Department")),
         Program = reader.IsDBNull(reader.GetOrdinal("CourseAppliedFor")) ? null : reader.GetString(reader.GetOrdinal("CourseAppliedFor")),
+        PermitsIssued = reader.GetInt32(reader.GetOrdinal("PermitsIssued")),
     };
 }

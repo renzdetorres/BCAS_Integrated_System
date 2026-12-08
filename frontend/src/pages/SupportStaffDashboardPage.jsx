@@ -1,3 +1,4 @@
+import RoleHighlights from "../components/RoleHighlights.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getSupportStaffDashboard } from "../api/supportStaffDashboardApi.js";
@@ -162,6 +163,7 @@ export default function SupportStaffDashboardPage() {
           </section>
         </div>
       )}
+      <RoleHighlights />
     </AppLayout>
   );
 }

@@ -36,6 +36,9 @@ public interface IExamResultRepository
     /// <summary>Marks the unreleased attempt as released to the applicant. Returns false when there was none.</summary>
     Task<bool> ReleaseAsync(Guid applicationId, CancellationToken cancellationToken = default);
 
+    /// <summary>Corrects the score and result of the newest attempt after it was released. Returns false when there is none.</summary>
+    Task<bool> CorrectReleasedAsync(Guid applicationId, string result, decimal? score, Guid correctedByUserId, CancellationToken cancellationToken = default);
+
     /// <summary>Applicants who took the exam (waiting for a result) and those who already have one.</summary>
     Task<IReadOnlyList<ExamResultQueueItem>> GetQueueAsync(CancellationToken cancellationToken = default);
 
@@ -145,6 +148,24 @@ WHERE ApplicationId = @ApplicationId AND ReleasedAt IS NULL;";
         await using var command = new SqlCommand(
             "UPDATE dbo.ExamResults SET ReleasedAt = SYSUTCDATETIME() WHERE ApplicationId = @ApplicationId AND ReleasedAt IS NULL;", connection);
         command.Parameters.Add(new SqlParameter("@ApplicationId", SqlDbType.UniqueIdentifier) { Value = applicationId });
+        return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
+    }
+
+    public async Task<bool> CorrectReleasedAsync(Guid applicationId, string result, decimal? score, Guid correctedByUserId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        const string sql = @"
+UPDATE dbo.ExamResults
+SET Result = @Result, Score = @Score, RecordedByUserId = @By
+WHERE ResultId = (SELECT TOP (1) ResultId FROM dbo.ExamResults WHERE ApplicationId = @ApplicationId ORDER BY Attempt DESC)
+  AND ReleasedAt IS NOT NULL;";
+
+        await using var command = new SqlCommand(sql, connection);
+        command.Parameters.Add(new SqlParameter("@ApplicationId", SqlDbType.UniqueIdentifier) { Value = applicationId });
+        command.Parameters.Add(new SqlParameter("@Result", SqlDbType.NVarChar, 10) { Value = result });
+        command.Parameters.Add(new SqlParameter("@Score", SqlDbType.Decimal) { Precision = 5, Scale = 2, Value = (object?)score ?? DBNull.Value });
+        command.Parameters.Add(new SqlParameter("@By", SqlDbType.UniqueIdentifier) { Value = correctedByUserId });
         return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
     }
 

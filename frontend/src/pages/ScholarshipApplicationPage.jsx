@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   getAvailableScholarships,
+  getBenefitTiers,
   getMyScholarshipApplications,
   submitScholarshipApplication,
 } from "../api/scholarshipApi.js";
@@ -12,6 +13,9 @@ import Card from "../components/ui/Card.jsx";
 import Notice from "../components/ui/Notice.jsx";
 import StatusBadge from "../components/ui/StatusBadge.jsx";
 import ConfirmSubmissionModal from "../components/ConfirmSubmissionModal.jsx";
+import ScholarshipBenefitTable from "../components/ScholarshipBenefitTable.jsx";
+import { COLLEGE_LEVEL, bestTier } from "../utils/scholarshipBenefits.js";
+import { QUARTERS } from "../config/academicStructure.js";
 import {
   CONSENT_AND_AGREEMENT,
   CONSENT_QUESTIONS,
@@ -23,7 +27,6 @@ import {
   DOCUMENTARY_REQUIREMENTS,
   GRADE_CERTIFICATION_NOTE,
   GRADE_REQUIREMENTS,
-  GRANTS,
   GRANTS_NOTE,
   GUARDIAN_ROLE_OPTIONS,
   LEVEL_OPTIONS,
@@ -32,12 +35,15 @@ import {
 } from "../config/scholarshipForm.js";
 import { PHONE_ERROR, cleanPhoneInput, isValidPhone } from "../utils/phone.js";
 import PhoneInput from "../components/ui/PhoneInput.jsx";
+import SignatureField from "../components/ui/SignatureField.jsx";
 import "./ScholarshipApplicationPage.css";
 import Skeleton from "../components/ui/Skeleton.jsx";
 
 const initialForm = {
   scholarshipId: "",
   gradeAverage: "",
+  lowestGrade: "",
+  gradePeriod: "",
   levelApplied: "",
   applicantFullName: "",
   schoolLastAttended: "",
@@ -48,6 +54,8 @@ const initialForm = {
   consentTerms: "",
   consentParticipation: "",
   consentCertification: "",
+  applicantSignatureImage: "",
+  guardianSignatureImage: "",
 };
 
 function formatDate(isoDate) {
@@ -70,6 +78,18 @@ export default function ScholarshipApplicationPage() {
   const [profile, setProfile] = useState(undefined);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [tiers, setTiers] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    // The form still works if the benefit table can't load; only the guide below the grade is missing.
+    getBenefitTiers()
+      .then((data) => !cancelled && setTiers(data))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,10 +142,15 @@ export default function ScholarshipApplicationPage() {
       form.guardianName.trim() &&
       form.guardianContact.trim() &&
       form.guardianEmail.trim() &&
-      form.gradeAverage !== "",
+      form.gradeAverage !== "" &&
+      (form.levelApplied !== COLLEGE_LEVEL || form.lowestGrade !== "") &&
+      (form.levelApplied === COLLEGE_LEVEL || form.gradePeriod) &&
+      form.applicantSignatureImage &&
+      form.guardianSignatureImage,
   );
   const requirements = GRADE_REQUIREMENTS[form.levelApplied];
-  const grants = GRANTS[form.levelApplied];
+  const isCollege = form.levelApplied === COLLEGE_LEVEL;
+  const fit = bestTier(tiers, form.levelApplied, form.gradeAverage, form.lowestGrade);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -152,6 +177,8 @@ export default function ScholarshipApplicationPage() {
         ...form,
         scholarshipId: Number(form.scholarshipId),
         gradeAverage: Number(form.gradeAverage),
+        lowestGrade: form.levelApplied === COLLEGE_LEVEL ? Number(form.lowestGrade) : null,
+        gradePeriod: form.levelApplied === COLLEGE_LEVEL ? null : form.gradePeriod,
         consentTerms: form.consentTerms === "yes",
         consentParticipation: form.consentParticipation === "yes",
         consentCertification: form.consentCertification === "yes",
@@ -346,44 +373,73 @@ export default function ScholarshipApplicationPage() {
             )}
 
             <div className="form-row">
-              <label htmlFor="gradeAverage">General average</label>
+              <label htmlFor="gradeAverage">General average (in percent)</label>
               <input
                 id="gradeAverage"
                 name="gradeAverage"
                 type="number"
                 step="0.01"
                 min="0"
-                max="999.99"
+                max="100"
                 required
                 value={form.gradeAverage}
                 onChange={handleChange}
               />
             </div>
 
-            {grants && (
+            {form.levelApplied && !isCollege && (
+              <div className="form-row">
+                <label htmlFor="gradePeriod">This average is from</label>
+                <select id="gradePeriod" name="gradePeriod" required value={form.gradePeriod} onChange={handleChange}>
+                  <option value="" disabled>
+                    Select
+                  </option>
+                  {[...QUARTERS.slice(0, 2), "Final rating"].map((period) => (
+                    <option key={period} value={period}>
+                      {period}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {isCollege && (
+              <div className="form-row">
+                <label htmlFor="lowestGrade">Your lowest subject grade (1.00 scale, such as 2.25)</label>
+                <input
+                  id="lowestGrade"
+                  name="lowestGrade"
+                  type="number"
+                  step="0.01"
+                  min="1"
+                  max="5"
+                  required
+                  value={form.lowestGrade}
+                  onChange={handleChange}
+                />
+              </div>
+            )}
+
+            {form.levelApplied && (
               <div className="form-guidance">
-                <p className="form-guidance-title">{grants.caption}</p>
-                <div className="form-table-wrap">
-                  <table className="form-table">
-                    <thead>
-                      <tr>
-                        {grants.columns.map((column) => (
-                          <th key={column}>{column}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {grants.rows.map((row) => (
-                        <tr key={row[0]}>
-                          {row.map((cell, index) => (
-                            <td key={index}>{cell}</td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {grants.footnote && <p className="form-note">{grants.footnote}</p>}
+                <p className="form-guidance-title">Scholarship types for {form.levelApplied}</p>
+                {form.gradeAverage !== "" && (!isCollege || form.lowestGrade !== "") && (
+                  <p role="status">
+                    {fit ? (
+                      <>
+                        Your grades fit <strong>{fit.name}</strong> ({fit.benefit}). The ranking after the exam and interview decides who is granted.
+                      </>
+                    ) : (
+                      "Your grades do not reach any of the types below."
+                    )}
+                  </p>
+                )}
+                <ScholarshipBenefitTable tiers={tiers} level={form.levelApplied} fitId={fit?.tierId} />
+                {isCollege && (
+                  <p className="form-note">
+                    Failure to maintain the grade retention requirement but without a failing grade may still enjoy the discount on tuition fee where qualified.
+                  </p>
+                )}
                 <p className="form-note">{GRANTS_NOTE}</p>
               </div>
             )}
@@ -449,6 +505,11 @@ export default function ScholarshipApplicationPage() {
                 You can submit once your profile is complete. <Link to="/profile">Complete your profile</Link>.
               </p>
             ) : null}
+
+            <h3 className="form-section-title">Signatures</h3>
+            <p className="form-note">The applicant and the parent or guardian sign on screen. Both are needed before you can submit.</p>
+            <SignatureField id="applicantSignatureImage" label="Applicant's signature" value={form.applicantSignatureImage} onChange={(image) => setForm((prev) => ({ ...prev, applicantSignatureImage: image }))} />
+            <SignatureField id="guardianSignatureImage" label="Parent's or guardian's signature" value={form.guardianSignatureImage} onChange={(image) => setForm((prev) => ({ ...prev, guardianSignatureImage: image }))} />
 
             <button type="submit" disabled={isSubmitting || isLoading || profileMissing || scholarships.length === 0 || !detailsComplete || !allConsented}>
               {isSubmitting ? "Submitting..." : "Submit Application"}

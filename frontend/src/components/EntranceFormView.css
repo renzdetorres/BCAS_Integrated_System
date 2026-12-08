@@ -76,3 +76,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.entrance-form-signature-image {
+  display: block;
+  max-width: 220px;
+  height: auto;
+  background: #fff;
+}

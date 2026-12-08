@@ -10,6 +10,7 @@ export function formFromApplication(application) {
     courseAppliedFor: application.courseAppliedFor,
     yearLevel: f.yearLevel ?? "",
     academicTerm: f.academicTerm ?? "",
+    curriculum: f.curriculum ?? "",
     previousSchool: application.previousSchool,
     previousSchoolAddress: f.previousSchoolAddress ?? "",
     sex: f.sex ?? "",

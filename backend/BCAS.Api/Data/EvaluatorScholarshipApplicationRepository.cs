@@ -30,7 +30,7 @@ SELECT
     CAST(CASE WHEN EXISTS (SELECT 1 FROM dbo.ExamScheduleSelections ess WHERE ess.UserId = sa.UserId) THEN 1 ELSE 0 END AS BIT)
         AS EntranceExamScheduled,
     sa.Status, sa.SubmittedAt, sa.UpdatedAt,
-    sa.LevelApplied, sa.ApplicantFullName, sa.SchoolLastAttended, sa.GuardianRole, sa.GuardianName, sa.GuardianContact,
+    sa.LevelApplied, sa.LowestGrade, sa.ApplicantSignatureImage, sa.GuardianSignatureImage, sa.GradePeriod, sa.ApplicantFullName, sa.SchoolLastAttended, sa.GuardianRole, sa.GuardianName, sa.GuardianContact,
     sa.GuardianEmail, sa.ConsentTerms, sa.ConsentParticipation, sa.ConsentCertification, sa.ConsentedAt,
     ses.Verdict, ses.Remarks, ses.EvaluatedAt,
     eu.FirstName AS EvaluatorFirstName, eu.LastName AS EvaluatorLastName,
@@ -332,6 +332,7 @@ ORDER BY sa.UpdatedAt ASC;";
             Form = new ScholarshipApplicationDetails
             {
                 LevelApplied = NullableString(reader, "LevelApplied"),
+                LowestGrade = reader.IsDBNull(reader.GetOrdinal("LowestGrade")) ? null : reader.GetDecimal(reader.GetOrdinal("LowestGrade")),
                 ApplicantFullName = NullableString(reader, "ApplicantFullName"),
                 SchoolLastAttended = NullableString(reader, "SchoolLastAttended"),
                 GuardianRole = NullableString(reader, "GuardianRole"),
@@ -342,6 +343,9 @@ ORDER BY sa.UpdatedAt ASC;";
                 ConsentParticipation = NullableBool(reader, "ConsentParticipation"),
                 ConsentCertification = NullableBool(reader, "ConsentCertification"),
                 ConsentedAt = reader.IsDBNull(reader.GetOrdinal("ConsentedAt")) ? null : reader.GetDateTime(reader.GetOrdinal("ConsentedAt")),
+                GradePeriod = NullableString(reader, "GradePeriod"),
+                ApplicantSignatureImage = NullableString(reader, "ApplicantSignatureImage"),
+                GuardianSignatureImage = NullableString(reader, "GuardianSignatureImage"),
             },
         };
 

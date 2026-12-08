@@ -11,7 +11,7 @@ internal static class AdmissionFormColumns
     public const string Select =
         "Sex, PlaceOfBirth, PreviousSchoolAddress, SpecialSkills, FatherName, FatherOccupation, FatherPhone, " +
         "MotherName, MotherOccupation, MotherPhone, MotherMaidenName, GuardianName, GuardianOccupation, GuardianPhone, " +
-        "YearLevel, AcademicTerm, AcademicYear, StudentSignature, GuardianSignature";
+        "YearLevel, AcademicTerm, AcademicYear, StudentSignature, GuardianSignature, StudentSignatureImage, GuardianSignatureImage, Curriculum";
 
     /// <summary>The same list qualified with a table alias, e.g. "inserted" or "a".</summary>
     public static string Qualified(string alias) => string.Join(", ", Select.Split(", ").Select(c => $"{alias}.{c}"));
@@ -35,6 +35,9 @@ internal static class AdmissionFormColumns
             AcademicYear = Text("AcademicYear"),
             StudentSignature = Text("StudentSignature"),
             GuardianSignature = Text("GuardianSignature"),
+            Curriculum = Text("Curriculum"),
+            StudentSignatureImage = Text("StudentSignatureImage"),
+            GuardianSignatureImage = Text("GuardianSignatureImage"),
         };
     }
 
@@ -64,5 +67,8 @@ internal static class AdmissionFormColumns
         Add("@AcademicYear", 9, form.AcademicYear);
         Add("@StudentSignature", 200, form.StudentSignature);
         Add("@GuardianSignature", 200, form.GuardianSignature);
+        Add("@Curriculum", 80, form.Curriculum);
+        Add("@StudentSignatureImage", -1, form.StudentSignatureImage);
+        Add("@GuardianSignatureImage", -1, form.GuardianSignatureImage);
     }
 }

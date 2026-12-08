@@ -1,3 +1,4 @@
+using BCAS.Api.Data;
 using BCAS.Api.Exceptions;
 using BCAS.Api.Extensions;
 using BCAS.Api.Models;
@@ -47,11 +48,11 @@ public class AdminController : ControllerBase
             await _auditLogService.LogAsync(User, "StaffCreated", $"Created {response.Role} account {response.Email}{DepartmentSuffix(response)}", cancellationToken);
             return CreatedAtAction(nameof(CreateStaff), new { id = response.UserId }, response);
         }
-        catch (SuperAdminRequiredException ex)
+        catch (AdminRequiredException ex)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
-                Title = "Full Admin controls required",
+                Title = "Admin access required",
                 Detail = ex.Message,
                 Status = StatusCodes.Status403Forbidden,
             });
@@ -118,20 +119,20 @@ public class AdminController : ControllerBase
                 cancellationToken);
             return Ok(response);
         }
-        catch (SuperAdminRequiredException ex)
+        catch (AdminRequiredException ex)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
-                Title = "Full Admin controls required",
+                Title = "Admin access required",
                 Detail = ex.Message,
                 Status = StatusCodes.Status403Forbidden,
             });
         }
-        catch (InvalidSuperAdminChangeException ex)
+        catch (InvalidAdminChangeException ex)
         {
             return BadRequest(new ProblemDetails
             {
-                Title = "Admin controls change not allowed",
+                Title = "Admin account change not allowed",
                 Detail = ex.Message,
                 Status = StatusCodes.Status400BadRequest,
             });
@@ -166,7 +167,33 @@ public class AdminController : ControllerBase
     {
         try
         {
+            // An Admin changing their own address confirms it like everyone else; a typo would lock them out of the codes.
+            var users = HttpContext.RequestServices.GetService<IUserRepository>();
+            var before = users is null ? null : await users.GetByIdAsync(userId, cancellationToken);
+            var emailChanged = before is not null && !string.Equals(before.Email, request.Email.Trim(), StringComparison.OrdinalIgnoreCase);
+            if (emailChanged && userId == User.GetUserId())
+            {
+                try
+                {
+                    await HttpContext.RequestServices.GetRequiredService<IEmailChangeConfirmation>()
+                        .RequireAsync(userId, request.Email, request.EmailCode, cancellationToken);
+                }
+                catch (EmailConfirmationRequiredException ex)
+                {
+                    return Problem(ex.Message, title: "Confirm your new email", statusCode: StatusCodes.Status428PreconditionRequired);
+                }
+                catch (DuplicateEmailException ex)
+                {
+                    return Problem(ex.Message, title: "Email already registered", statusCode: StatusCodes.Status409Conflict);
+                }
+            }
+
             var result = await _userManagementService.UpdateUserAsync(User.GetUserId(), userId, request, cancellationToken);
+            if (emailChanged && userId != User.GetUserId())
+            {
+                // Someone else typed the new address, so its owner has not proved it yet.
+                await HttpContext.RequestServices.GetRequiredService<IAccountSecurityRepository>().ResetEmailVerifiedAsync(userId, cancellationToken);
+            }
             var response = result.User;
             // Names the account by id and records what it was before, so a swapped email or role can be traced.
             await _auditLogService.LogAsync(
@@ -176,11 +203,11 @@ public class AdminController : ControllerBase
                 cancellationToken);
             return Ok(response);
         }
-        catch (SuperAdminRequiredException ex)
+        catch (AdminRequiredException ex)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
-                Title = "Full Admin controls required",
+                Title = "Admin access required",
                 Detail = ex.Message,
                 Status = StatusCodes.Status403Forbidden,
             });
@@ -203,11 +230,11 @@ public class AdminController : ControllerBase
                 Status = StatusCodes.Status400BadRequest,
             });
         }
-        catch (InvalidSuperAdminChangeException ex)
+        catch (InvalidAdminChangeException ex)
         {
             return BadRequest(new ProblemDetails
             {
-                Title = "Admin controls change not allowed",
+                Title = "Admin account change not allowed",
                 Detail = ex.Message,
                 Status = StatusCodes.Status400BadRequest,
             });
@@ -233,63 +260,8 @@ public class AdminController : ControllerBase
     }
 
     /// <summary>
-    /// Super Admin only: grants or revokes Super Admin on an Admin account.
-    /// A Super Admin can force-edit scholarships during an ongoing semester
-    /// and manage semesters. The last active Super Admin can't be revoked.
-    /// </summary>
-    [HttpPatch("users/{userId:guid}/super-admin")]
-    [ProducesResponseType(typeof(UserProfileResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<UserProfileResponse>> SetSuperAdmin(
-        Guid userId,
-        [FromBody] SetSuperAdminRequest request,
-        CancellationToken cancellationToken)
-    {
-        try
-        {
-            var response = await _userManagementService.SetSuperAdminAsync(
-                User.GetUserId(), userId, request.IsSuperAdmin!.Value, cancellationToken);
-            await _auditLogService.LogAsync(
-                User,
-                response.IsSuperAdmin ? "SuperAdminGranted" : "SuperAdminRevoked",
-                response.Email,
-                cancellationToken);
-            return Ok(response);
-        }
-        catch (SuperAdminRequiredException ex)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
-            {
-                Title = "Full Admin controls required",
-                Detail = ex.Message,
-                Status = StatusCodes.Status403Forbidden,
-            });
-        }
-        catch (InvalidSuperAdminChangeException ex)
-        {
-            return BadRequest(new ProblemDetails
-            {
-                Title = "Admin controls change not allowed",
-                Detail = ex.Message,
-                Status = StatusCodes.Status400BadRequest,
-            });
-        }
-        catch (UserNotFoundException ex)
-        {
-            return NotFound(new ProblemDetails
-            {
-                Title = "Account not found",
-                Detail = ex.Message,
-                Status = StatusCodes.Status404NotFound,
-            });
-        }
-    }
-
-    /// <summary>
-    /// Admin with full controls only: permanently deletes an account and its
-    /// records. The caller's own account, the last full-controls Admin, and
+    /// Admin-only: permanently deletes an account and its
+    /// records. The caller's own account, the last active Admin, and
     /// accounts that recorded decisions on other people's applications
     /// (deactivate those instead) are refused.
     /// </summary>
@@ -306,11 +278,11 @@ public class AdminController : ControllerBase
             await _auditLogService.LogAsync(User, "UserDeleted", $"{deleted.Email} ({deleted.Role})", cancellationToken);
             return NoContent();
         }
-        catch (SuperAdminRequiredException ex)
+        catch (AdminRequiredException ex)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
-                Title = "Full Admin controls required",
+                Title = "Admin access required",
                 Detail = ex.Message,
                 Status = StatusCodes.Status403Forbidden,
             });

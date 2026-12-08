@@ -1,3 +1,4 @@
+import RoleHighlights from "../components/RoleHighlights.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getEvaluatorDashboard } from "../api/evaluatorDashboardApi.js";
@@ -219,6 +220,7 @@ export default function EvaluatorDashboardPage() {
           )}
         </Card>
       )}
+      <RoleHighlights />
     </AppLayout>
   );
 }

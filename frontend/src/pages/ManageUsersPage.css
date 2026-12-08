@@ -9,8 +9,7 @@
   color: var(--color-text-primary);
 }
 
-.account-you,
-.account-super-tag {
+.account-you {
   padding: 1px 7px;
   border-radius: var(--radius-sm);
   font-size: 12px;
@@ -34,11 +33,6 @@
   flex-wrap: wrap;
 }
 
-.account-super-tag {
-  background: var(--color-primary-tint-strong);
-  color: var(--color-primary);
-}
-
 /* Fixed-width columns, so Edit, Deactivate/Activate and Delete line up on every
    row whichever of Deactivate or Activate it shows. */
 .account-actions {
@@ -60,32 +54,6 @@
   padding-inline: 8px;
 }
 
-
-.account-super-admin {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-subtle);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.account-super-admin input {
-  margin-top: 3px;
-  accent-color: var(--color-primary);
-}
-
-.account-super-admin small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12.5px;
-  font-weight: 400;
-  color: var(--color-text-secondary);
-}
 
 /* An Academic Head with no department sees nothing at all - flagged so an
    Admin notices it in the list rather than hearing about it from them. */

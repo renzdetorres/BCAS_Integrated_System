@@ -65,7 +65,6 @@ export default function AdminRoleAccessPage() {
   }
 
   const current = overview?.roles.find((r) => r.role === activeRole);
-  const canEdit = overview?.callerIsSuperAdmin ?? false;
 
   return (
     <AppLayout title="Role Access">
@@ -80,10 +79,6 @@ export default function AdminRoleAccessPage() {
           <p className="form-error" role="alert">
             {errorMessage}
           </p>
-        )}
-
-        {overview && !canEdit && (
-          <p className="role-access-note">Your Admin account can view these but not change them.</p>
         )}
 
         {!overview && !errorMessage && <Skeleton variant="table" />}
@@ -124,7 +119,7 @@ export default function AdminRoleAccessPage() {
                             aria-checked={!feature.isBlocked}
                             aria-label={`${feature.label} for ${ROLE_SHORT_LABELS[current.role] ?? current.role}`}
                             className={feature.isBlocked ? "role-access-switch" : "role-access-switch role-access-switch-on"}
-                            disabled={!canEdit || pending}
+                            disabled={pending}
                             onClick={() => handleToggle(current.role, feature)}
                           >
                             <span className="role-access-switch-knob" />

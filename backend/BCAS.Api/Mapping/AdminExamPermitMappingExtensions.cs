@@ -17,6 +17,7 @@ public static class AdminExamPermitMappingExtensions
         ExamTime = candidate.ExamTime,
         DocumentsVerified = documentsVerified,
         IsReleased = candidate.IsPermitReleased,
+        PermitsIssued = candidate.PermitsIssued,
         ReleasedAt = candidate.PermitReleasedAt,
         ExamType = candidate.ExamType,
         ExamFee = candidate.ExamFee,

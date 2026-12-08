@@ -17,12 +17,12 @@ export async function getMyEvaluatorProfile() {
   return data;
 }
 
-export async function updateMyEvaluatorProfile({ firstName, lastName, email, currentPassword }) {
+export async function updateMyEvaluatorProfile({ firstName, lastName, email, currentPassword, emailCode }) {
   const response = await fetch(`${API_BASE_URL}/api/evaluator/settings/profile`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
-    body: JSON.stringify({ firstName, lastName, email, currentPassword }),
+    body: JSON.stringify({ firstName, lastName, email, currentPassword, emailCode }),
   });
 
   const data = await response.json().catch(() => null);

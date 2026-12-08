@@ -24,6 +24,9 @@ public interface IScholarshipExamResultRepository
 
     /// <summary>Marks the recorded result as released to the applicant. Returns false when there was none.</summary>
     Task<bool> ReleaseAsync(Guid applicationId, CancellationToken cancellationToken = default);
+
+    /// <summary>Corrects the score and result after release. Returns false when there is none.</summary>
+    Task<bool> CorrectReleasedAsync(Guid applicationId, string result, decimal? score, Guid correctedByUserId, CancellationToken cancellationToken = default);
 }
 
 public class ScholarshipExamResultRepository : IScholarshipExamResultRepository
@@ -110,6 +113,18 @@ WHERE ApplicationId = @ApplicationId AND ReleasedAt IS NULL;", connection);
         await using var command = new SqlCommand(
             "UPDATE dbo.ScholarshipExamResults SET ReleasedAt = SYSUTCDATETIME() WHERE ApplicationId = @ApplicationId AND ReleasedAt IS NULL;", connection);
         command.Parameters.Add(new SqlParameter("@ApplicationId", SqlDbType.UniqueIdentifier) { Value = applicationId });
+        return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
+    }
+
+    public async Task<bool> CorrectReleasedAsync(Guid applicationId, string result, decimal? score, Guid correctedByUserId, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
+
+        await using var command = new SqlCommand(@"
+UPDATE dbo.ScholarshipExamResults
+SET Result = @Result, Score = @Score, RecordedByUserId = @By
+WHERE ApplicationId = @ApplicationId AND ReleasedAt IS NOT NULL;", connection);
+        AddParameters(command, applicationId, result, score, null, correctedByUserId);
         return await command.ExecuteNonQueryAsync(cancellationToken) > 0;
     }
 

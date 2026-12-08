@@ -31,7 +31,7 @@ export async function createScholarship({ name, scholarshipType, totalSlots, min
   return data;
 }
 
-/** `force` overrides the semester lock; the API only honours it for a Super Admin. */
+/** `force` overrides the semester lock; the API only honours it for an Admin. */
 export async function updateScholarship(scholarshipId, { name, scholarshipType, totalSlots, minimumGradeAverage }, { force = false } = {}) {
   const response = await fetch(`${API_BASE_URL}/api/admin/scholarships/${scholarshipId}${force ? "?force=true" : ""}`, {
     method: "PUT",

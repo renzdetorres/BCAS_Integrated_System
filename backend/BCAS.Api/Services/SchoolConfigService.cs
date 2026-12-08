@@ -103,6 +103,8 @@ public class SchoolConfigService : ISchoolConfigService
             SchoolConfigKeys.AcademicSemesters => AcademicCatalog.ValidateList("semester", value),
             SchoolConfigKeys.AcademicYearLevels => AcademicCatalog.ValidateYearLevels(value),
             SchoolConfigKeys.AcademicPrograms => AcademicCatalog.ValidatePrograms(value),
+            SchoolConfigKeys.AcademicCurricula => AcademicCatalog.ValidateList("curriculum", value),
+            SchoolConfigKeys.AcademicQuarters => AcademicCatalog.ValidateList("quarter", value),
             SchoolConfigKeys.PaymentMethods => PaymentMethods.Normalize(value),
             SchoolConfigKeys.AdmissionLevelSlots => AdmissionLevelSlots.Normalize(value),
             _ => value,

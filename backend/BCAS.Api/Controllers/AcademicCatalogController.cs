@@ -25,7 +25,9 @@ public class AcademicCatalogController : ControllerBase
             catalog.Semesters,
             catalog.YearLevels,
             catalog.CollegePrograms,
-            AcademicCatalog.ProtectedLevels));
+            AcademicCatalog.ProtectedLevels,
+            catalog.Curricula,
+            catalog.Quarters));
     }
 }
 
@@ -35,4 +37,6 @@ public sealed record AcademicCatalogResponse(
     IReadOnlyList<string> Semesters,
     IReadOnlyDictionary<string, IReadOnlyList<string>> YearLevels,
     IReadOnlyList<CatalogProgram> Programs,
-    IReadOnlyList<string> ProtectedLevels);
+    IReadOnlyList<string> ProtectedLevels,
+    IReadOnlyList<string> Curricula,
+    IReadOnlyList<string> Quarters);

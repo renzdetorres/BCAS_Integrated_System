@@ -24,6 +24,7 @@ const PortalRouter = lazyPage(() => import("./pages/PortalRouter.jsx"));
 const PaymentPage = lazyPage(() => import("./pages/PaymentPage.jsx"));
 const StaffPaymentsPage = lazyPage(() => import("./pages/StaffPaymentsPage.jsx"));
 const ExamResultPage = lazyPage(() => import("./pages/ExamResultPage.jsx"));
+const AdminExamRequestsPage = lazyPage(() => import("./pages/AdminExamRequestsPage.jsx"));
 const InterviewPage = lazyPage(() => import("./pages/InterviewPage.jsx"));
 const ExamResultsPage = lazyPage(() => import("./pages/ExamResultsPage.jsx"));
 const InterviewsPage = lazyPage(() => import("./pages/InterviewsPage.jsx"));
@@ -86,7 +87,7 @@ export default function App() {
   return (
     // startTransition keeps the current page on screen while the next page's file loads,
     // instead of flashing the loading screen on every first visit to a page.
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter>
       <AppearanceProvider>
       <SessionProvider>
         <AcademicYearProvider>
@@ -127,6 +128,7 @@ export default function App() {
                 <Route path="/admin/payments" element={<StaffPaymentsPage />} />
                 <Route path="/admin/scholarship-pipeline" element={<ScholarshipPipelinePage />} />
                 <Route path="/admin/exam-results" element={<ExamResultsPage />} />
+                <Route path="/admin/exam-requests" element={<AdminExamRequestsPage />} />
                 <Route path="/admin/interviews" element={<InterviewsPage />} />
                 <Route path="/admin/exam-schedules" element={<AdminExamSchedulesPage />} />
                 <Route path="/admin/exam-permits" element={<AdminExamPermitsPage />} />

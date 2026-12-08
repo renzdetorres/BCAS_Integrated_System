@@ -3,7 +3,7 @@ import { API_BASE_URL, ApiError, resolveErrorMessage } from "./apiClient.js";
 /**
  * The school calendar behind the scholarship lock: every semester, the one
  * in progress today (`ongoing`, or null), and whether the signed-in Admin
- * is a Super Admin (`callerIsSuperAdmin`).
+ * is an Admin.
  */
 export async function getSemesterOverview() {
   const response = await fetch(`${API_BASE_URL}/api/admin/semesters`, { method: "GET", credentials: "include" });
@@ -14,7 +14,7 @@ export async function getSemesterOverview() {
   return data;
 }
 
-/** Super Admin only. */
+/** Admin only. */
 export async function createSemester({ name, startDate, endDate }) {
   const response = await fetch(`${API_BASE_URL}/api/admin/semesters`, {
     method: "POST",
@@ -29,7 +29,7 @@ export async function createSemester({ name, startDate, endDate }) {
   return data;
 }
 
-/** Super Admin only. */
+/** Admin only. */
 export async function deleteSemester(semesterId) {
   const response = await fetch(`${API_BASE_URL}/api/admin/semesters/${semesterId}`, {
     method: "DELETE",

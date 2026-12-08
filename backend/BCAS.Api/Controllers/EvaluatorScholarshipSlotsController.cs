@@ -1,3 +1,5 @@
+using BCAS.Api.Extensions;
+using BCAS.Api.Data;
 using BCAS.Api.Models;
 using BCAS.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -30,5 +32,25 @@ public class EvaluatorScholarshipSlotsController : ControllerBase
     {
         var slots = await _slotsService.GetSlotsAsync(cancellationToken);
         return Ok(slots);
+    }
+
+    /// <summary>Places per level: the limit (if any), how many are taken and how many wait.</summary>
+    [HttpGet("levels")]
+    public async Task<ActionResult<IReadOnlyList<ScholarshipLevelSlots>>> GetLevels(
+        [FromServices] IScholarshipWaitlistRepository waitlist, CancellationToken cancellationToken) =>
+        Ok(await waitlist.GetLevelsAsync(cancellationToken));
+
+    /// <summary>Admin only: sets or removes a level's limit, then fills any place that opened.</summary>
+    [Authorize(Roles = "Admin")]
+    [HttpPut("levels")]
+    public async Task<ActionResult<IReadOnlyList<ScholarshipLevelSlots>>> SetLevel(
+        [FromBody] SetScholarshipLevelSlotsRequest request,
+        [FromServices] IScholarshipWaitlistRepository waitlist,
+        [FromServices] IScholarshipWaitlistService waitlistService,
+        CancellationToken cancellationToken)
+    {
+        await waitlist.SetLevelLimitAsync(request.Level!, request.TotalSlots, cancellationToken);
+        await waitlistService.FillFreeSlotsAsync(User.GetUserId(), cancellationToken);
+        return Ok(await waitlist.GetLevelsAsync(cancellationToken));
     }
 }

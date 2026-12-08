@@ -1,0 +1,49 @@
+.report-extras-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.report-years-wrap {
+  overflow-x: auto;
+}
+
+.report-years {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.report-years th,
+.report-years td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--color-border, rgba(0, 0, 0, 0.12));
+  white-space: nowrap;
+}
+
+.report-change {
+  font-size: 0.75rem;
+  color: var(--color-primary-text);
+}
+
+.report-schedule {
+  margin-top: 1rem;
+  max-width: 22rem;
+}
+
+/* Printing a report: only the page's content, on white paper. */
+@media print {
+  .sidebar,
+  .topbar,
+  .report-print,
+  .report-schedule {
+    display: none !important;
+  }
+
+  .report-years-wrap {
+    overflow: visible;
+  }
+}

@@ -678,3 +678,14 @@ html .login-panel .input-with-icon input:focus {
     margin-bottom: clamp(14px, 4vw, 22px);
   }
 }
+
+/* The remember-this-device choice under the sign-in code. */
+.login-panel .form-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.login-panel .form-check input {
+  width: auto;
+}

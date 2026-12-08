@@ -28,6 +28,7 @@ import ConfirmSubmissionModal from "../components/ConfirmSubmissionModal.jsx";
 import AdmissionStepper from "../components/admission/AdmissionStepper.jsx";
 import ApplicationSummary from "../components/admission/ApplicationSummary.jsx";
 import SubmittedDocuments from "../components/admission/SubmittedDocuments.jsx";
+import SignatureField from "../components/ui/SignatureField.jsx";
 import "./AdmissionApplicationPage.css";
 import Skeleton from "../components/ui/Skeleton.jsx";
 
@@ -49,6 +50,7 @@ const initialForm = {
   courseAppliedFor: "",
   yearLevel: "",
   academicTerm: "",
+  curriculum: "",
   previousSchool: "",
   previousSchoolAddress: "",
   sex: "",
@@ -60,6 +62,8 @@ const initialForm = {
   guardian: { ...emptyMember },
   studentSignature: "",
   guardianSignature: "",
+  studentSignatureImage: "",
+  guardianSignatureImage: "",
 };
 
 const PEOPLE = [
@@ -248,6 +252,7 @@ export default function AdmissionApplicationPage() {
       courseAppliedFor: "",
       yearLevel: "",
       academicTerm: "",
+      curriculum: "",
     }));
   }
 
@@ -307,6 +312,7 @@ export default function AdmissionApplicationPage() {
       if (form.department === "College" && !form.courseAppliedFor) return bad("Choose a program.", "courseAppliedFor");
       if (!form.yearLevel) return bad(`Choose a ${category.yearLevelLabel.toLowerCase()}.`, "yearLevel");
       if (tooYoung) return bad(tooYoung, "yearLevel");
+      if (category.curricula && !form.curriculum) return bad("Choose a curriculum.", "curriculum");
       if (category.terms && !form.academicTerm) return bad(`Choose a ${category.termLabel.toLowerCase()}.`, "academicTerm");
       if (!form.previousSchool.trim()) return bad("Enter the school last attended.", "previousSchool");
       if (!form.previousSchoolAddress.trim()) return bad("Enter the address of the school last attended.", "previousSchoolAddress");
@@ -324,6 +330,8 @@ export default function AdmissionApplicationPage() {
     if (index === 4) {
       if (!form.studentSignature.trim()) return bad("Type the student's name as the student's signature.", "studentSignature");
       if (!form.guardianSignature.trim()) return bad("Type a parent's or guardian's name as their signature.", "guardianSignature");
+      if (!form.studentSignatureImage) return bad("Draw the student's signature.", "studentSignatureImage");
+      if (!form.guardianSignatureImage) return bad("Draw the parent's or guardian's signature.", "guardianSignatureImage");
     }
 
     return null;
@@ -642,6 +650,20 @@ export default function AdmissionApplicationPage() {
                             ))}
                           </select>
                         </Field>
+                        {category.curricula && (
+                          <Field id="curriculum" label="Curriculum" required>
+                            <select id="curriculum" name="curriculum" value={form.curriculum} onChange={handleChange}>
+                              <option value="" disabled>
+                                Select
+                              </option>
+                              {category.curricula.map((name) => (
+                                <option key={name} value={name}>
+                                  {name}
+                                </option>
+                              ))}
+                            </select>
+                          </Field>
+                        )}
                         {category.terms && (
                           <Field id="academicTerm" label={category.termLabel} required>
                             <select id="academicTerm" name="academicTerm" value={form.academicTerm} onChange={handleChange}>
@@ -794,12 +816,14 @@ export default function AdmissionApplicationPage() {
                   <div className="form-grid">
                     <Field id="studentSignature" label="Student's signature over printed name" required>
                       <input id="studentSignature" name="studentSignature" type="text" maxLength={200} className="signature-input" placeholder="e.g. Juan Dela Cruz" value={form.studentSignature} onChange={handleChange} />
+                      <SignatureField id="studentSignatureImage" label="Student's signature" value={form.studentSignatureImage} onChange={(image) => setForm((prev) => ({ ...prev, studentSignatureImage: image }))} />
                     </Field>
                     <Field id="guardianSignature" label="Parent's / guardian's signature over printed name" required>
                       <input id="guardianSignature" name="guardianSignature" type="text" maxLength={200} className="signature-input" placeholder="e.g. Maria Dela Cruz" value={form.guardianSignature} onChange={handleChange} />
+                      <SignatureField id="guardianSignatureImage" label="Parent's or guardian's signature" value={form.guardianSignatureImage} onChange={(image) => setForm((prev) => ({ ...prev, guardianSignatureImage: image }))} />
                     </Field>
                   </div>
-                  <p className="form-note">Type the full name of each person. Typing it counts as their signature.</p>
+                  <p className="form-note">Type the full name of each person, then have them sign on screen.</p>
                 </div>
               )}
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { loginUser, ApiError } from "../api/authApi.js";
+import { loginUser, ApiError, verifySignInCode } from "../api/authApi.js";
 import { useSession } from "../context/SessionContext.jsx";
 import AuthShowcase from "../components/auth/AuthShowcase.jsx";
 import Icon from "../components/ui/Icon.jsx";
@@ -40,6 +40,31 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const { session, isLoading, setSession } = useSession();
   const navigate = useNavigate();
+  // Set while the emailed code is still to be entered.
+  const [challenge, setChallenge] = useState(null);
+  const [code, setCode] = useState("");
+  // Off unless chosen, so a shared computer is never remembered by accident.
+  const [rememberDevice, setRememberDevice] = useState(false);
+
+  function enter(user) {
+    markSessionStart();
+    writeRememberedEmail(remember ? form.email.trim() : "");
+    setSession(user);
+    navigate("/portal", { replace: true });
+  }
+
+  async function handleCode(event) {
+    event.preventDefault();
+    setErrorMessage(null);
+    setIsSubmitting(true);
+    try {
+      enter(await verifySignInCode(challenge.challengeId, code.trim(), rememberDevice));
+    } catch (error) {
+      setErrorMessage(error instanceof ApiError ? error.message : "Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   // Already signed in (e.g. navigated here directly) - go straight to the portal.
   useEffect(() => {
@@ -66,10 +91,12 @@ export default function LoginPage() {
 
     try {
       const user = await loginUser(form);
-      markSessionStart();
-      writeRememberedEmail(remember ? form.email.trim() : "");
-      setSession(user);
-      navigate("/portal", { replace: true });
+      if (user.challengeId) {
+        setChallenge(user);
+        setCode("");
+        return;
+      }
+      enter(user);
     } catch (error) {
       // Same generic message regardless of whether the email exists,
       // mirroring the API's no-enumeration behavior.
@@ -183,7 +210,33 @@ export default function LoginPage() {
             </div>
             </div>
 
-            <form onSubmit={handleSubmit} noValidate>
+            {challenge && (
+              <form onSubmit={handleCode} noValidate>
+                <p role="status">{challenge.message}</p>
+                <div className="input-group">
+                  <label htmlFor="code" className="login-label">Sign-in code</label>
+                  <input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
+                </div>
+                <label className="form-check">
+                  <input type="checkbox" checked={rememberDevice} onChange={(e) => setRememberDevice(e.target.checked)} />
+                  Remember this device for 30 days
+                </label>
+                <p className="form-note">Leave this off on a shared computer.</p>
+                {errorMessage && (
+                  <p className="form-error" role="alert">
+                    {errorMessage}
+                  </p>
+                )}
+                <button type="submit" className="btn btn-primary" disabled={isSubmitting || code.length !== 6}>
+                  {isSubmitting ? "Checking..." : "Verify and sign in"}
+                </button>
+                <button type="button" className="btn btn-secondary" onClick={() => { setChallenge(null); setErrorMessage(null); }}>
+                  Back
+                </button>
+              </form>
+            )}
+
+            <form onSubmit={handleSubmit} noValidate hidden={Boolean(challenge)}>
               <div className="input-group">
                 <label htmlFor="email" className="login-label">Email</label>
                 <div className="input-with-icon">

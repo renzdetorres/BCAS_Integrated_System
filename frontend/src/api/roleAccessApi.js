@@ -1,6 +1,6 @@
 import { API_BASE_URL, ApiError, resolveErrorMessage } from "./apiClient.js";
 
-/** The signed-in user's own blocked page keys (empty for a Super Admin). */
+/** The signed-in user's own blocked page keys (empty for an Admin). */
 export async function getMyBlockedFeatures() {
   const response = await fetch(`${API_BASE_URL}/api/auth/access`, { method: "GET", credentials: "include" });
   if (!response.ok) return [];
@@ -18,7 +18,7 @@ export async function getRoleAccess() {
   return data;
 }
 
-/** Super Admin only. */
+/** Admin only. */
 export async function setRoleAccess({ role, featureKey, blocked }) {
   const response = await fetch(`${API_BASE_URL}/api/admin/role-access`, {
     method: "PUT",

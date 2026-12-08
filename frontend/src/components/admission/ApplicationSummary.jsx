@@ -80,6 +80,7 @@ export default function ApplicationSummary({ values, profile, requiredDocuments,
         {category?.hasStrand ? <Row label="Strand">{values.courseAppliedFor}</Row> : null}
         {values.department === "College" ? <Row label="Program">{programLabel("College", values.courseAppliedFor)}</Row> : null}
         <Row label={category?.yearLevelLabel ?? "Level"}>{values.yearLevel}</Row>
+        {category?.curricula ? <Row label="Curriculum">{values.curriculum}</Row> : null}
         {category?.terms ? <Row label={category.termLabel}>{values.academicTerm}</Row> : null}
         <Row label="School last attended">{values.previousSchool}</Row>
         <Row label="School address" wide>

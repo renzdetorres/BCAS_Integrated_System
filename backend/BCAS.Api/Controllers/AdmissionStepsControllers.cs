@@ -8,8 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 namespace BCAS.Api.Controllers;
 
 /// <summary>
-/// Staff side of exam results, for the entrance exam and the scholarship exam alike. The Evaluator records each raw score
-/// (the result follows from the score); Support Staff then release it to the applicant. The Admin can do both.
+/// Staff side of exam results, for the entrance exam and the scholarship exam alike. Support Staff encode each raw score
+/// (the result follows from the score) and release it to the applicant, in one step or in two. The Admin can do the same
+/// and can correct a released score; the Evaluator can see who has taken the exam and how it went, but does not encode.
 /// A row's ApplicationId belongs to its exam: pass examType=Scholarship Exam for a scholarship row.
 /// </summary>
 [Authorize(Roles = "Admin,Evaluator,SupportStaff")]
@@ -44,8 +45,16 @@ public class StaffExamResultsController : ControllerBase
     public async Task<ActionResult<ExamScoringRulesResponse>> GetRules(CancellationToken cancellationToken) =>
         Ok(await _service.GetRulesAsync(cancellationToken));
 
-    /// <summary>Records the raw score of an applicant who has taken the exam and works out Passed, Retake or Failed. The applicant is told only when Support Staff release it.</summary>
-    [Authorize(Roles = "Admin,Evaluator")]
+    private Task<ExamResultQueueItem> RecordOne(Guid applicationId, RecordExamResultRequest request, string? examType, CancellationToken cancellationToken) =>
+        IsScholarship(examType)
+            ? _scholarshipService.RecordAsync(applicationId, request, User.GetUserId(), cancellationToken)
+            : _service.RecordAsync(applicationId, request, User.GetUserId(), cancellationToken);
+
+    /// <summary>
+    /// Records the raw score of an applicant who has taken the exam and works out Passed, Retake or Failed. With
+    /// releaseNow the applicant is told in the same step; otherwise the score waits, editable, until it is released.
+    /// </summary>
+    [Authorize(Roles = "Admin,SupportStaff")]
     [HttpPost("{applicationId:guid}")]
     [ProducesResponseType(typeof(ExamResultQueueItem), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -55,9 +64,7 @@ public class StaffExamResultsController : ControllerBase
     {
         try
         {
-            return Ok(IsScholarship(examType)
-                ? await _scholarshipService.RecordAsync(applicationId, request, User.GetUserId(), cancellationToken)
-                : await _service.RecordAsync(applicationId, request, User.GetUserId(), cancellationToken));
+            return Ok(await RecordOne(applicationId, request, examType, cancellationToken));
         }
         catch (ApplicationNotFoundException ex)
         {
@@ -92,6 +99,79 @@ public class StaffExamResultsController : ControllerBase
             return Problem(ex.Message, title: "Result not released", statusCode: StatusCodes.Status400BadRequest);
         }
     }
+
+    /// <summary>
+    /// Encodes many scores at once (bulk entry). Each row is saved on its own and reports its own outcome, so one wrong row
+    /// does not stop the others. releaseNow applies to every row that is saved.
+    /// </summary>
+    [Authorize(Roles = "Admin,SupportStaff")]
+    [HttpPost("bulk")]
+    [ProducesResponseType(typeof(IReadOnlyList<BulkExamScoreOutcome>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IReadOnlyList<BulkExamScoreOutcome>>> RecordBulk(
+        [FromBody] BulkRecordExamResultRequest request, [FromQuery] bool releaseNow, CancellationToken cancellationToken)
+    {
+        var outcomes = new List<BulkExamScoreOutcome>();
+        foreach (var entry in request.Entries)
+        {
+            var outcome = new BulkExamScoreOutcome { ApplicationId = entry.ApplicationId };
+            try
+            {
+                outcome.Item = await RecordOne(
+                    entry.ApplicationId,
+                    new RecordExamResultRequest { Score = entry.Score, Remarks = entry.Remarks, ReleaseNow = releaseNow },
+                    entry.ExamType,
+                    cancellationToken);
+                outcome.Saved = true;
+            }
+            catch (ApplicationNotFoundException ex)
+            {
+                outcome.Error = ex.Message;
+            }
+            catch (Exception ex) when (ex is AdmissionStepException or InvalidStatusTransitionException or StatusPreconditionNotMetException)
+            {
+                outcome.Error = ex.Message;
+            }
+
+            outcomes.Add(outcome);
+        }
+
+        return Ok(outcomes);
+    }
+
+    /// <summary>Corrects a score after it was released. A reason is required, and the corrected score must lead to the same result.</summary>
+    [Authorize(Roles = "Admin,SupportStaff")]
+    [HttpPost("{applicationId:guid}/correct")]
+    [ProducesResponseType(typeof(ExamResultQueueItem), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ExamResultQueueItem>> Correct(
+        Guid applicationId, [FromBody] CorrectExamResultRequest request, [FromQuery] string? examType, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Ok(IsScholarship(examType)
+                ? await _scholarshipService.CorrectAsync(applicationId, request, User.GetUserId(), cancellationToken)
+                : await _service.CorrectAsync(applicationId, request, User.GetUserId(), cancellationToken));
+        }
+        catch (ApplicationNotFoundException ex)
+        {
+            return Problem(ex.Message, title: "Application not found", statusCode: StatusCodes.Status404NotFound);
+        }
+        catch (Exception ex) when (ex is AdmissionStepException or InvalidStatusTransitionException or StatusPreconditionNotMetException)
+        {
+            return Problem(ex.Message, title: "Score not corrected", statusCode: StatusCodes.Status400BadRequest);
+        }
+    }
+
+    /// <summary>What has happened to one applicant's score: recorded, corrected, released, with who and when. Everyone with this page can read it.</summary>
+    [HttpGet("{applicationId:guid}/history")]
+    [ProducesResponseType(typeof(IReadOnlyList<ExamScoreChangeResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<ExamScoreChangeResponse>>> GetHistory(
+        Guid applicationId, [FromQuery] string? examType, CancellationToken cancellationToken) =>
+        Ok(IsScholarship(examType)
+            ? await _scholarshipService.GetHistoryAsync(applicationId, cancellationToken)
+            : await _service.GetHistoryAsync(applicationId, cancellationToken));
 }
 
 /// <summary>

@@ -9,37 +9,36 @@ namespace BCAS.Api.Services;
 public class UserManagementService : IUserManagementService
 {
     private readonly IUserRepository _userRepository;
-    private readonly ISuperAdminGuard _superAdminGuard;
+    private readonly IAdminGuard _adminGuard;
     private readonly IAuthService _authService;
     private readonly ILogger<UserManagementService> _logger;
 
-    public UserManagementService(IUserRepository userRepository, ISuperAdminGuard superAdminGuard, IAuthService authService, ILogger<UserManagementService> logger)
+    public UserManagementService(IUserRepository userRepository, IAdminGuard adminGuard, IAuthService authService, ILogger<UserManagementService> logger)
     {
         _userRepository = userRepository;
-        _superAdminGuard = superAdminGuard;
+        _adminGuard = adminGuard;
         _authService = authService;
         _logger = logger;
     }
 
     public async Task<IReadOnlyList<UserProfileResponse>> ListUsersAsync(CancellationToken cancellationToken = default)
     {
-        await _userRepository.EnsureSuperAdminExistsAsync(cancellationToken);
         var users = await _userRepository.GetAllAsync(cancellationToken);
         return users.Select(u => u.ToProfileResponse()).ToList();
     }
 
     public async Task<UserProfileResponse> SetActiveStatusAsync(Guid callerUserId, Guid userId, bool isActive, CancellationToken cancellationToken = default)
     {
-        // Switching another Admin's account on or off is as powerful as editing it, so it takes full Admin controls.
+        // Switching another Admin's account on or off is as powerful as editing it, so only an active Admin may do it.
         var current = await _userRepository.GetByIdAsync(userId, cancellationToken) ?? throw new UserNotFoundException(userId);
         if (current.RoleName == "Admin" && callerUserId != userId)
         {
-            await _superAdminGuard.EnsureAsync(callerUserId, "activate or deactivate another Admin account", cancellationToken);
+            await _adminGuard.EnsureAsync(callerUserId, "activate or deactivate another Admin account", cancellationToken);
         }
 
         if (!isActive)
         {
-            await EnsureNotLastSuperAdminAsync(userId, "deactivate", cancellationToken);
+            await EnsureNotLastAdminAsync(userId, "deactivate", cancellationToken);
         }
 
         var user = await _userRepository.SetActiveStatusAsync(userId, isActive, cancellationToken)
@@ -61,7 +60,7 @@ public class UserManagementService : IUserManagementService
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();
 
         // Changing an Admin's email would let the editor take the account over through "Forgot password", and making
-        // someone an Admin hands out Admin access, so both take full Admin controls. An Admin may still fix their own
+        // someone an Admin hands out Admin access, so both are checked against the caller's own Admin account. An Admin may still fix their own
         // name or department without them (their email and role stay as they are).
         if (target.RoleName == "Admin" || request.Role == "Admin")
         {
@@ -70,13 +69,13 @@ public class UserManagementService : IUserManagementService
                 && request.Role == target.RoleName;
             if (!onlyOwnHarmlessEdit)
             {
-                await _superAdminGuard.EnsureAsync(callerUserId, "change an Admin account's email or role, or make someone an Admin", cancellationToken);
+                await _adminGuard.EnsureAsync(callerUserId, "change an Admin account's email or role, or make someone an Admin", cancellationToken);
             }
         }
 
         if (request.Role != "Admin")
         {
-            await EnsureNotLastSuperAdminAsync(userId, "move to another role", cancellationToken);
+            await EnsureNotLastAdminAsync(userId, "move to another role", cancellationToken);
         }
 
         var user = await _userRepository.UpdateAsync(
@@ -101,32 +100,9 @@ public class UserManagementService : IUserManagementService
         return new UserUpdateResult(user.ToProfileResponse(), target.Email, target.RoleName);
     }
 
-    public async Task<UserProfileResponse> SetSuperAdminAsync(
-        Guid callerUserId, Guid userId, bool isSuperAdmin, CancellationToken cancellationToken = default)
-    {
-        await _superAdminGuard.EnsureAsync(callerUserId, "give or remove full Admin controls", cancellationToken);
-
-        var target = await _userRepository.GetByIdAsync(userId, cancellationToken) ?? throw new UserNotFoundException(userId);
-        if (isSuperAdmin && (target.RoleName != "Admin" || !target.IsActive))
-        {
-            throw new InvalidSuperAdminChangeException("Only an active Admin-Registrar account can be given full controls.");
-        }
-
-        if (!isSuperAdmin)
-        {
-            await EnsureNotLastSuperAdminAsync(userId, "revoke", cancellationToken);
-        }
-
-        var updated = await _userRepository.SetSuperAdminAsync(userId, isSuperAdmin, cancellationToken)
-            ?? throw new UserNotFoundException(userId);
-
-        _logger.LogInformation("Account {Email} set to IsSuperAdmin={IsSuperAdmin}", updated.Email, updated.IsSuperAdmin);
-        return updated.ToProfileResponse();
-    }
-
     public async Task<UserProfileResponse> DeleteUserAsync(Guid callerUserId, Guid userId, CancellationToken cancellationToken = default)
     {
-        await _superAdminGuard.EnsureAsync(callerUserId, "delete accounts", cancellationToken);
+        await _adminGuard.EnsureAsync(callerUserId, "delete accounts", cancellationToken);
 
         if (callerUserId == userId)
         {
@@ -137,9 +113,9 @@ public class UserManagementService : IUserManagementService
 
         try
         {
-            await EnsureNotLastSuperAdminAsync(userId, "delete", cancellationToken);
+            await EnsureNotLastAdminAsync(userId, "delete", cancellationToken);
         }
-        catch (InvalidSuperAdminChangeException ex)
+        catch (InvalidAdminChangeException ex)
         {
             throw new InvalidAccountDeletionException(ex.Message);
         }
@@ -157,19 +133,19 @@ public class UserManagementService : IUserManagementService
     }
 
     /// <summary>
-    /// A Super Admin is the only one who can override the semester lock or
-    /// grant Super Admin, so the last active one can't be removed from that
-    /// position by any route - revoke, deactivate or role change.
+    /// Only an Admin can manage accounts and settings, so the last active
+    /// Admin can't be removed from that position by any route - deactivate,
+    /// delete or role change.
     /// </summary>
-    private async Task EnsureNotLastSuperAdminAsync(Guid userId, string action, CancellationToken cancellationToken)
+    private async Task EnsureNotLastAdminAsync(Guid userId, string action, CancellationToken cancellationToken)
     {
         var target = await _userRepository.GetByIdAsync(userId, cancellationToken);
-        if (target is not { IsSuperAdmin: true, IsActive: true, RoleName: "Admin" }) return;
+        if (target is not { IsActive: true, RoleName: "Admin" }) return;
 
-        if (await _userRepository.CountActiveSuperAdminsAsync(cancellationToken) <= 1)
+        if (await _userRepository.CountActiveAdminsAsync(cancellationToken) <= 1)
         {
-            throw new InvalidSuperAdminChangeException(
-                $"You can't {action} the only Admin with full controls. Give another Admin full controls first.");
+            throw new InvalidAdminChangeException(
+                $"You can't {action} the only active Admin. Make another account an Admin first.");
         }
     }
 

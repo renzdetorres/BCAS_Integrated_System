@@ -26,7 +26,7 @@ INSERT INTO dbo.AdmissionApplications
     (UserId, ApplicationType, CourseAppliedFor, Department, PreviousSchool,
      Sex, PlaceOfBirth, PreviousSchoolAddress, SpecialSkills, FatherName, FatherOccupation, FatherPhone,
      MotherName, MotherOccupation, MotherPhone, MotherMaidenName, GuardianName, GuardianOccupation, GuardianPhone,
-     YearLevel, AcademicTerm, AcademicYear, StudentSignature, GuardianSignature)
+     YearLevel, AcademicTerm, AcademicYear, StudentSignature, GuardianSignature, StudentSignatureImage, GuardianSignatureImage, Curriculum)
 OUTPUT
     inserted.ApplicationId,
     inserted.UserId,
@@ -41,7 +41,7 @@ OUTPUT
 SELECT @UserId, @ApplicationType, @CourseAppliedFor, @Department, @PreviousSchool,
        @Sex, @PlaceOfBirth, @PreviousSchoolAddress, @SpecialSkills, @FatherName, @FatherOccupation, @FatherPhone,
        @MotherName, @MotherOccupation, @MotherPhone, @MotherMaidenName, @GuardianName, @GuardianOccupation, @GuardianPhone,
-       @YearLevel, @AcademicTerm, @AcademicYear, @StudentSignature, @GuardianSignature
+       @YearLevel, @AcademicTerm, @AcademicYear, @StudentSignature, @GuardianSignature, @StudentSignatureImage, @GuardianSignatureImage, @Curriculum
 WHERE NOT EXISTS (SELECT 1 FROM dbo.AdmissionApplications WITH (UPDLOCK, HOLDLOCK) WHERE UserId = @UserId);";
 
         await using var command = new SqlCommand(sql, connection);

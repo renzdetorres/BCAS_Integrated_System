@@ -1,3 +1,4 @@
+import RoleHighlights from "../components/RoleHighlights.jsx";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { getApplicationsReadyForDecision } from "../api/academicHeadScholarshipApplicationsApi.js";
@@ -174,6 +175,7 @@ export default function AcademicHeadDashboardPage() {
           )}
         </>
       )}
+      <RoleHighlights />
     </AppLayout>
   );
 }

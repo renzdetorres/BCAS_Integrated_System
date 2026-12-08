@@ -1582,39 +1582,25 @@ AS
 GO
 
 -- -----------------------------------------------------------------------------
--- Semester lock + Super Admin
+-- Semester lock
 -- Scholarships can't be edited or deactivated while a semester is ongoing
 -- (today, Philippine time, falls between a semester's StartDate and EndDate
 -- inclusive) - changing a scholarship's terms mid-semester would change
--- them under applicants already in its pipeline. A Super Admin can force
--- an edit through the lock; every forced edit is written to the audit log.
---   * Users.IsSuperAdmin - an Admin who may override locks and manage
---     semesters. Granted by another Super Admin in Manage Accounts. So the
---     system is never left without one, the earliest-created active Admin
---     becomes Super Admin when no active Super Admin exists.
---   * Semesters - the school calendar the lock reads. Managed by a Super
---     Admin in System Settings.
+-- them under applicants already in its pipeline. An Admin can force an edit
+-- through the lock; every forced edit is written to the audit log.
+--   * Semesters - the school calendar the lock reads. Managed by an Admin in
+--     System Settings.
+--   * Users.IsSuperAdmin was dropped: every Admin has full control, so there
+--     is no separate flag any more.
 -- -----------------------------------------------------------------------------
-IF NOT EXISTS (
+IF EXISTS (
     SELECT 1 FROM sys.columns
     WHERE object_id = OBJECT_ID(N'dbo.Users') AND name = N'IsSuperAdmin'
 )
 BEGIN
-    ALTER TABLE dbo.Users ADD IsSuperAdmin BIT NOT NULL CONSTRAINT DF_Users_IsSuperAdmin DEFAULT (0);
-END
-GO
-
-IF NOT EXISTS (
-    SELECT 1 FROM dbo.Users u JOIN dbo.Roles r ON r.RoleId = u.RoleId
-    WHERE u.IsSuperAdmin = 1 AND u.IsActive = 1 AND r.RoleName = N'Admin'
-)
-BEGIN
-    UPDATE dbo.Users SET IsSuperAdmin = 1
-    WHERE UserId = (
-        SELECT TOP 1 u.UserId FROM dbo.Users u JOIN dbo.Roles r ON r.RoleId = u.RoleId
-        WHERE r.RoleName = N'Admin' AND u.IsActive = 1
-        ORDER BY u.CreatedAt ASC
-    );
+    IF EXISTS (SELECT 1 FROM sys.default_constraints WHERE name = N'DF_Users_IsSuperAdmin')
+        ALTER TABLE dbo.Users DROP CONSTRAINT DF_Users_IsSuperAdmin;
+    ALTER TABLE dbo.Users DROP COLUMN IsSuperAdmin;
 END
 GO
 
@@ -1705,10 +1691,10 @@ GO
 
 -- -----------------------------------------------------------------------------
 -- dbo.RoleBlockedFeatures
--- Pages the Super Admin (the principal) has switched off for a whole role. A
+-- Pages an Admin has switched off for a whole role. A
 -- row means "blocked"; no row means available, so a page added later is open
 -- until someone turns it off. FeatureKey is the page's route (see
--- FeatureCatalog in the API). The Super Admin is never affected.
+-- FeatureCatalog in the API). An Admin is never affected.
 -- -----------------------------------------------------------------------------
 IF OBJECT_ID(N'dbo.RoleBlockedFeatures', N'U') IS NULL
 BEGIN
@@ -2112,4 +2098,187 @@ BEGIN
         CONSTRAINT CK_ScholarshipInterviewEvaluations_Scores CHECK (InterviewScore IS NOT NULL OR EssayScore IS NOT NULL)
     );
 END
+GO
+
+-- -----------------------------------------------------------------------------
+-- ExamScoreChanges
+-- Score history for both exams: one row each time a score is recorded, corrected,
+-- released, or corrected after release (with the reason). Rows are only added.
+-- Safe to re-run; the API also applies this at startup (see DatabaseStartupCheck).
+-- -----------------------------------------------------------------------------
+IF OBJECT_ID(N'dbo.ExamScoreChanges', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ExamScoreChanges
+    (
+        ChangeId        UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_ExamScoreChanges_ChangeId DEFAULT NEWID(),
+        ApplicationId   UNIQUEIDENTIFIER NOT NULL,
+        ExamType        NVARCHAR(20)     NOT NULL,
+        Action          NVARCHAR(30)     NOT NULL,
+        OldScore        DECIMAL(5,2)     NULL,
+        NewScore        DECIMAL(5,2)     NULL,
+        OldResult       NVARCHAR(10)     NULL,
+        NewResult       NVARCHAR(10)     NULL,
+        Reason          NVARCHAR(500)    NULL,
+        ChangedByUserId UNIQUEIDENTIFIER NOT NULL,
+        ChangedAt       DATETIME2(3)     NOT NULL CONSTRAINT DF_ExamScoreChanges_ChangedAt DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT PK_ExamScoreChanges PRIMARY KEY (ChangeId),
+        CONSTRAINT FK_ExamScoreChanges_Users FOREIGN KEY (ChangedByUserId) REFERENCES dbo.Users (UserId)
+    );
+    CREATE INDEX IX_ExamScoreChanges_Application ON dbo.ExamScoreChanges (ApplicationId, ExamType, ChangedAt DESC);
+END
+GO
+
+-- -----------------------------------------------------------------------------
+-- ExamRequests
+-- An applicant's retake or appeal request about a released entrance exam result,
+-- one per attempt; the Admin approves or rejects it. Safe to re-run; the API also
+-- applies this at startup (see DatabaseStartupCheck).
+-- -----------------------------------------------------------------------------
+IF OBJECT_ID(N'dbo.ExamRequests', N'U') IS NULL AND OBJECT_ID(N'dbo.ExamResults', N'U') IS NOT NULL
+BEGIN
+    CREATE TABLE dbo.ExamRequests
+    (
+        RequestId       UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_ExamRequests_RequestId DEFAULT NEWID(),
+        ApplicationId   UNIQUEIDENTIFIER NOT NULL,
+        UserId          UNIQUEIDENTIFIER NOT NULL,
+        ResultId        UNIQUEIDENTIFIER NOT NULL,
+        RequestType     NVARCHAR(10)     NOT NULL,
+        Reason          NVARCHAR(1000)   NOT NULL,
+        Status          NVARCHAR(10)     NOT NULL CONSTRAINT DF_ExamRequests_Status DEFAULT N'Pending',
+        DecisionNote    NVARCHAR(500)    NULL,
+        DecidedByUserId UNIQUEIDENTIFIER NULL,
+        DecidedAt       DATETIME2(3)     NULL,
+        CreatedAt       DATETIME2(3)     NOT NULL CONSTRAINT DF_ExamRequests_CreatedAt DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT PK_ExamRequests PRIMARY KEY (RequestId),
+        CONSTRAINT UQ_ExamRequests_Result UNIQUE (ResultId),
+        CONSTRAINT FK_ExamRequests_Applications FOREIGN KEY (ApplicationId) REFERENCES dbo.AdmissionApplications (ApplicationId),
+        CONSTRAINT FK_ExamRequests_Users FOREIGN KEY (UserId) REFERENCES dbo.Users (UserId),
+        CONSTRAINT FK_ExamRequests_DecidedBy FOREIGN KEY (DecidedByUserId) REFERENCES dbo.Users (UserId),
+        CONSTRAINT CK_ExamRequests_Type CHECK (RequestType IN (N'Retake', N'Appeal')),
+        CONSTRAINT CK_ExamRequests_Status CHECK (Status IN (N'Pending', N'Approved', N'Rejected'))
+    );
+END
+GO
+
+-- -----------------------------------------------------------------------------
+-- Scholarship benefit table and ScholarshipApplications.LowestGrade
+-- One table holds every scholarship type under each level. Safe to re-run; the API
+-- also applies both at startup (see DatabaseStartupCheck).
+-- -----------------------------------------------------------------------------
+IF OBJECT_ID(N'dbo.ScholarshipBenefitTiers', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.ScholarshipBenefitTiers
+    (
+        TierId             INT           NOT NULL IDENTITY(1,1) CONSTRAINT PK_ScholarshipBenefitTiers PRIMARY KEY,
+        Level              NVARCHAR(30)  NOT NULL,
+        Name               NVARCHAR(100) NOT NULL,
+        Benefit            NVARCHAR(300) NOT NULL,
+        TuitionPercent     INT           NOT NULL,
+        MinAverage         DECIMAL(5,2)  NOT NULL,
+        GradePoint         DECIMAL(3,2)  NULL,
+        LowestGradeAllowed DECIMAL(3,2)  NULL,
+        Conditions         NVARCHAR(500) NULL,
+        CONSTRAINT UQ_ScholarshipBenefitTiers_Name UNIQUE (Level, Name),
+        CONSTRAINT CK_ScholarshipBenefitTiers_Level CHECK (Level IN (N'Grade 7', N'Grade 11', N'First Year College')),
+        CONSTRAINT CK_ScholarshipBenefitTiers_Percent CHECK (TuitionPercent BETWEEN 0 AND 100)
+    );
+
+    -- The SY 2026-2027 scholarship form. Filled only when the table is first created, so later edits stay.
+    INSERT INTO dbo.ScholarshipBenefitTiers (Level, Name, Benefit, TuitionPercent, MinAverage, GradePoint, LowestGradeAllowed, Conditions)
+    VALUES
+        (N'Grade 7', N'Diamond', N'100% off tuition & miscellaneous fees; free books', 100, 98, NULL, NULL, NULL),
+        (N'Grade 7', N'Gold', N'100% off tuition fee', 100, 97, NULL, NULL, NULL),
+        (N'Grade 7', N'Silver', N'50% off tuition fee', 50, 96, NULL, NULL, NULL),
+        (N'Grade 7', N'Bronze', N'25% off tuition fee', 25, 95, NULL, NULL, NULL),
+        (N'Grade 7', N'JRC Grant', N'20% off tuition fee', 20, 94, NULL, NULL, NULL),
+        (N'Grade 7', N'RMC Grant', N'15% off tuition fee', 15, 93, NULL, NULL, NULL),
+        (N'Grade 11', N'Diamond', N'100% off tuition & miscellaneous fees; free books', 100, 98, NULL, NULL, NULL),
+        (N'Grade 11', N'Gold', N'100% off tuition fee', 100, 97, NULL, NULL, NULL),
+        (N'Grade 11', N'Silver', N'50% off tuition fee', 50, 96, NULL, NULL, NULL),
+        (N'Grade 11', N'Bronze', N'25% off tuition fee', 25, 95, NULL, NULL, NULL),
+        (N'Grade 11', N'JRC Grant', N'20% off tuition fee', 20, 94, NULL, NULL, NULL),
+        (N'Grade 11', N'RMC Grant', N'15% off tuition fee', 15, 93, NULL, NULL, NULL),
+        (N'First Year College', N'Diamond', N'100% off tuition fee and other fees', 100, 95, 1.25, 1.75, N'no discipline case (until graduation while maintained)'),
+        (N'First Year College', N'Gold', N'100% off tuition fee', 100, 94, 1.50, 2.00, N'no discipline case (until graduation while maintained)'),
+        (N'First Year College', N'Silver', N'50% off tuition fee', 50, 93, 1.50, 2.25, N'no discipline case (until graduation while maintained)'),
+        (N'First Year College', N'Bronze', N'25% off tuition fee', 25, 92, 1.50, 2.50, N'no discipline case (until graduation while maintained)');
+END
+GO
+
+IF OBJECT_ID(N'dbo.ScholarshipApplications', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.ScholarshipApplications', N'LowestGrade') IS NULL
+    ALTER TABLE dbo.ScholarshipApplications ADD LowestGrade DECIMAL(3,2) NULL;
+GO
+
+-- Optional number of scholarship places per level; no row means no limit. Safe to re-run; the API also applies it at startup.
+IF OBJECT_ID(N'dbo.ScholarshipLevelSlots', N'U') IS NULL
+    CREATE TABLE dbo.ScholarshipLevelSlots
+    (
+        Level      NVARCHAR(30) NOT NULL CONSTRAINT PK_ScholarshipLevelSlots PRIMARY KEY,
+        TotalSlots INT          NOT NULL CONSTRAINT CK_ScholarshipLevelSlots_Total CHECK (TotalSlots >= 0)
+    );
+GO
+
+-- Every exam permit ever issued, so retakes and rebookings are counted. Safe to re-run; the API also applies it at startup.
+IF OBJECT_ID(N'dbo.ExamPermitIssues', N'U') IS NULL AND OBJECT_ID(N'dbo.ExamScheduleSelections', N'U') IS NOT NULL
+BEGIN
+    CREATE TABLE dbo.ExamPermitIssues
+    (
+        IssueId        INT              NOT NULL IDENTITY(1,1) CONSTRAINT PK_ExamPermitIssues PRIMARY KEY,
+        UserId         UNIQUEIDENTIFIER NOT NULL,
+        ExamType       NVARCHAR(20)     NOT NULL,
+        PermitNumber   NVARCHAR(20)     NOT NULL,
+        IssuedAt       DATETIME2(3)     NOT NULL CONSTRAINT DF_ExamPermitIssues_IssuedAt DEFAULT SYSUTCDATETIME(),
+        IssuedByUserId UNIQUEIDENTIFIER NULL,
+        CONSTRAINT FK_ExamPermitIssues_Users FOREIGN KEY (UserId) REFERENCES dbo.Users (UserId),
+        CONSTRAINT FK_ExamPermitIssues_IssuedBy FOREIGN KEY (IssuedByUserId) REFERENCES dbo.Users (UserId)
+    );
+
+    -- Permits already out when the history starts count once each.
+    EXEC (N'INSERT INTO dbo.ExamPermitIssues (UserId, ExamType, PermitNumber, IssuedAt, IssuedByUserId)
+            SELECT UserId, ExamType, N''EP-'' + RIGHT(N''000000'' + CAST(ExamScheduleSelectionId AS NVARCHAR(10)), 6), PermitReleasedAt, PermitReleasedByUserId
+            FROM dbo.ExamScheduleSelections WHERE IsPermitReleased = 1 AND PermitReleasedAt IS NOT NULL');
+END
+GO
+
+-- Signatures drawn on screen (PNG data URLs). Safe to re-run; the API also applies it at startup.
+IF OBJECT_ID(N'dbo.AdmissionApplications', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.AdmissionApplications', N'StudentSignatureImage') IS NULL
+    ALTER TABLE dbo.AdmissionApplications ADD StudentSignatureImage NVARCHAR(MAX) NULL, GuardianSignatureImage NVARCHAR(MAX) NULL;
+IF OBJECT_ID(N'dbo.ScholarshipApplications', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.ScholarshipApplications', N'ApplicantSignatureImage') IS NULL
+    ALTER TABLE dbo.ScholarshipApplications ADD ApplicantSignatureImage NVARCHAR(MAX) NULL, GuardianSignatureImage NVARCHAR(MAX) NULL;
+GO
+
+-- Email verification, two-step sign-in and signed-out logins. Safe to re-run; the API also applies it at startup.
+IF OBJECT_ID(N'dbo.Users', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.Users', N'EmailVerifiedAt') IS NULL
+BEGIN
+    ALTER TABLE dbo.Users ADD EmailVerifiedAt DATETIME2(3) NULL;
+    -- Accounts that already exist are trusted; only new applicants are asked for a code.
+    EXEC (N'UPDATE dbo.Users SET EmailVerifiedAt = SYSUTCDATETIME()');
+END
+IF OBJECT_ID(N'dbo.Users', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.Users', N'TwoStepEnabled') IS NULL
+    ALTER TABLE dbo.Users ADD TwoStepEnabled BIT NOT NULL CONSTRAINT DF_Users_TwoStepEnabled DEFAULT (0);
+IF OBJECT_ID(N'dbo.RevokedTokens', N'U') IS NULL
+    CREATE TABLE dbo.RevokedTokens
+    (
+        TokenId   NVARCHAR(64) NOT NULL CONSTRAINT PK_RevokedTokens PRIMARY KEY,
+        ExpiresAt DATETIME2(3) NOT NULL
+    );
+GO
+
+-- How often the summary report is emailed to the Admins (one row). Safe to re-run; the API also applies it at startup.
+IF OBJECT_ID(N'dbo.ReportSchedule', N'U') IS NULL
+    CREATE TABLE dbo.ReportSchedule
+    (
+        Id         INT          NOT NULL CONSTRAINT PK_ReportSchedule PRIMARY KEY CONSTRAINT CK_ReportSchedule_OneRow CHECK (Id = 1),
+        Frequency  NVARCHAR(10) NOT NULL,
+        LastSentAt DATETIME2(3) NULL
+    );
+GO
+
+-- High School curriculum and scholarship grade period (also Data/Migrations/0002).
+IF OBJECT_ID(N'dbo.AdmissionApplications', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.AdmissionApplications', N'Curriculum') IS NULL
+    ALTER TABLE dbo.AdmissionApplications ADD Curriculum NVARCHAR(80) NULL;
+GO
+
+IF OBJECT_ID(N'dbo.ScholarshipApplications', N'U') IS NOT NULL AND COL_LENGTH(N'dbo.ScholarshipApplications', N'GradePeriod') IS NULL
+    ALTER TABLE dbo.ScholarshipApplications ADD GradePeriod NVARCHAR(40) NULL;
 GO

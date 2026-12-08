@@ -68,8 +68,8 @@ Everything below was added to the rules above and does not replace them.
 - **Backend:** ASP.NET Core 8 Web API. SQL is written by hand in `Data/` repositories (Microsoft.Data.SqlClient, no Entity Framework). Controllers use `[Authorize(Roles = "...")]`. Sign-in is a JWT in an HttpOnly cookie, passwords use BCrypt.
 - **Frontend:** React 18 with Vite 5, plain JSX and CSS (no TypeScript). Shared building blocks are `DataTable`, `Modal`, `ConfirmDialog`, `StatusBadge`, `Notice` and `Icon`. Reuse them.
 - **Assets:** images and fonts live in `frontend/public/`. `src/assets/` does not exist yet, so do not create it unless the code imports an asset from it.
-- **Live site:** https://renzdetorres.runasp.net. Every push to `main` redeploys it through GitHub Actions in about 3 minutes. The deploy does **not** run the tests and does **not** run `database/schema.sql`.
-- **Commands:** `dotnet test backend/BCAS.Api.Tests` (if a running dev server locks `bin`, add `--artifacts-path <some temp folder>`), and `cd frontend && npm ci && npm run build`.
+- **Live site:** https://renzdetorres.runasp.net. Every push to `main` redeploys it through GitHub Actions in about 3 minutes. The deploy runs both test suites first, and does **not** run `database/schema.sql`.
+- **Commands:** `dotnet test backend/BCAS.Api.Tests` (if a running dev server locks `bin`, add `--artifacts-path <some temp folder>`), and `cd frontend && npm ci && npm test && npm run build`.
 - **Tools that are missing here:** Python is not installed (use Node). Long quoted shell strings with `\n` or `$1` get mangled, so write scripts to a file instead.
 
 ## 9. Roles and who does what
@@ -77,18 +77,18 @@ Everything below was added to the rules above and does not replace them.
 | Role | Responsibility |
 |---|---|
 | Applicant | Applies for admission and scholarships, pays, books the exam, sees results and interview. |
-| Evaluator | Screens scholarship applications, verifies documents, records exam scores. |
-| Support Staff | Releases exam permits and exam results, keeps applicant records, answers inquiries, prints the exam roster. |
+| Evaluator | Screens scholarship applications, verifies documents, views exam results. |
+| Support Staff | Encodes and releases exam scores, releases exam permits, keeps applicant records, answers inquiries, prints the exam roster. |
 | Accounting | Verifies entrance exam payments and records the SI number. |
 | Academic Head | Scholarship oversight, and interviews for their own department. |
 | Admin | Everything, plus accounts, role access, reports and the activity log. There is no separate Super Admin concept going forward. |
 
-Exam scores are two steps: the Evaluator records a score, Support Staff release it. Nothing reaches the applicant before the release.
+Support Staff (or Admin) encode a score and release it, in one step or two. Nothing reaches the applicant before the release.
 
 ## 10. Things that must be changed together
 
 - **A new page or role:** the route in `frontend/src/App.jsx`, the menu in `frontend/src/config/navigation.js`, and the entry in `backend/BCAS.Api/Constants/FeatureCatalog.cs` (its API prefix is what the server enforces). A new staff role also needs `AuthConstants.AllowedStaffRoles`, `PortalRouter.jsx`, `STAFF_ROLES` in `api/adminApi.js`, `ManageUsersPage.jsx` and a row in the `Roles` table.
-- **A database change:** edit `database/schema.sql` and add the same change, written so it can run twice, to `Data/DatabaseStartupCheck.cs`. The site applies those additions itself at startup. Existing data must keep working.
+- **A database change:** add a numbered file to `backend/BCAS.Api/Data/Migrations/` (see `Data/MigrationRunner.cs`); the site applies each once at startup. Mirror it in `database/schema.sql`. Never edit a released migration. Existing data must keep working.
 - **The password rule:** `Models/StrongPasswordAttribute.cs` and `frontend/src/utils/passwordStrength.js` are two copies of one rule. Change both and re-run the parity check.
 - **Styles:** a component's CSS must be imported by the page that uses it (CSS is split per page). Use the colour tokens (`--color-primary-text`, `--color-paper`, and so on) so dark mode works. Keep `frontend/build/appearanceScale.js` wired in `vite.config.js`, because the font-size and layout-scale settings stop working without it.
 

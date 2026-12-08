@@ -5,14 +5,14 @@ namespace BCAS.Api.Constants;
 /// (the same string navigation.js links to), so the frontend can hide the
 /// link and guard the route without a translation table. <see cref="ApiPrefixes"/>
 /// are the API paths that page depends on - the server refuses them for a
-/// role the Super Admin has blocked, so hiding the link isn't the only
+/// role an Admin has blocked, so hiding the link isn't the only
 /// protection. Pages that share an API with another page (Records and
 /// Archives both read Applications) list no prefix and are UI-only.
 /// </summary>
 public sealed record FeatureDefinition(string Key, string Label, string Group, params string[] ApiPrefixes);
 
 /// <summary>
-/// What a Super Admin can switch off per role. The Dashboard, profile and
+/// What an Admin can switch off per role. The Dashboard, profile and
 /// settings pages are deliberately not listed: every role needs somewhere to
 /// land and to manage its own account.
 /// </summary>
@@ -33,12 +33,13 @@ public static class FeatureCatalog
                 new("/admin/exam-permits", "Exam Permits", "Admission Management", "/api/admin/exam-permits"),
                 new("/admin/exam-roster", "Exam Roster", "Admission Management"),
                 new("/admin/exam-results", "Exam Results", "Admission Management", "/api/staff/exam-results"),
+                new("/admin/exam-requests", "Retake & Appeal Requests", "Admission Management", "/api/staff/exam-requests"),
                 new("/admin/interviews", "Interviews & Results", "Admission Management", "/api/staff/interviews"),
                 new("/admin/reservations", "Reservations", "Admission Management", "/api/admin/reservations"),
                 new("/admin/applicant-records", "Applicant Records", "Admission Management", "/api/support-staff/applicants"),
                 new("/admin/records", "Records", "Admission Management"),
                 new("/admin/archive", "Archives", "Admission Management"),
-                new("/admin/scholarships", "Scholarships", "Scholarships", "/api/admin/scholarships"),
+                new("/admin/scholarships", "Scholarships", "Scholarships", "/api/admin/scholarships", "/api/admin/scholarship-benefits"),
                 new("/admin/scholarship-slots", "Scholarship Slots", "Scholarships", "/api/evaluator/scholarship-slots"),
                 new("/admin/scholarship-screening", "Scholarship Screening", "Scholarships",
                     "/api/evaluator/dashboard", "/api/evaluator/scholarship-applications"),
@@ -60,6 +61,7 @@ public static class FeatureCatalog
                 new("/evaluator/documents", "Document Verification", "Admission", "/api/support-staff/documents"),
                 new("/evaluator/documents/archive", "Document Archive", "Admission"),
                 new("/evaluator/exam-results", "Exam Results", "Admission", "/api/staff/exam-results"),
+                new("/announcements", "Announcements", "Other", "/api/announcements"),
             },
             ["AcademicHead"] = new FeatureDefinition[]
             {
@@ -77,10 +79,12 @@ public static class FeatureCatalog
                 new("/support-staff/exam-results", "Exam Results", "Records", "/api/staff/exam-results"),
                 new("/support-staff/applicants", "Applicant Records", "Records", "/api/support-staff/applicants"),
                 new("/staff/inquiries", "Inquiries", "Records", "/api/staff/inquiries"),
+                new("/announcements", "Announcements", "Other", "/api/announcements"),
             },
             ["Accounting"] = new FeatureDefinition[]
             {
                 new("/accounting/payments", "Payment Verification", "Payments", "/api/staff/payments"),
+                new("/announcements", "Announcements", "Other", "/api/announcements"),
             },
             ["Applicant"] = new FeatureDefinition[]
             {
@@ -91,7 +95,7 @@ public static class FeatureCatalog
                 new("/payment", "Exam Payment", "Entrance Exam", "/api/exam-payment"),
                 new("/exam-schedule", "Exam Schedule", "Entrance Exam", "/api/exam-schedules"),
                 new("/exam-permit", "Exam Permit", "Entrance Exam", "/api/exam-permit"),
-                new("/exam-result", "Exam Result", "Entrance Exam", "/api/exam-result"),
+                new("/exam-result", "Exam Result", "Entrance Exam", "/api/exam-result", "/api/exam-requests"),
                 new("/interview", "Interview & Result", "Admission Result", "/api/interview"),
                 new("/announcements", "Announcements", "Other", "/api/announcements"),
                 new("/inquiries", "Inquiries", "Other", "/api/inquiries"),

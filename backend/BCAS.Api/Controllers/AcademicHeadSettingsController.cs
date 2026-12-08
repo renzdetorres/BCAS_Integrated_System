@@ -47,6 +47,10 @@ public class AcademicHeadSettingsController : ControllerBase
             var profile = await _settingsService.UpdateMyProfileAsync(User.GetUserId(), request, cancellationToken);
             return Ok(profile);
         }
+        catch (EmailConfirmationRequiredException ex)
+        {
+            return Problem(ex.Message, title: "Confirm your new email", statusCode: StatusCodes.Status428PreconditionRequired);
+        }
         catch (DuplicateEmailException ex)
         {
             return Conflict(new ProblemDetails

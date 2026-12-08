@@ -379,7 +379,6 @@ export default function AccountsWorkspace({
                       <td>
                         <span className="account-role">
                           <span className="account-role-chip accounts-role-chip">{roleLabel(user.role)}</span>
-                          {user.isSuperAdmin ? <span className="account-super-tag">Full controls</span> : null}
                         </span>
                         {user.role === "AcademicHead" ? (
                           user.department ? (

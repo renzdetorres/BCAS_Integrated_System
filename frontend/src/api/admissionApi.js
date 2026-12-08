@@ -42,8 +42,11 @@ function toRequest(f) {
       guardian: member(f.guardian),
       yearLevel: f.yearLevel,
       academicTerm: f.academicTerm,
+      curriculum: f.curriculum || null,
       studentSignature: text(f.studentSignature),
       guardianSignature: text(f.guardianSignature),
+      studentSignatureImage: f.studentSignatureImage || null,
+      guardianSignatureImage: f.guardianSignatureImage || null,
     },
   };
 }

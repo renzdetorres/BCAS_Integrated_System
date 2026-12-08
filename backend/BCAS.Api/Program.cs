@@ -90,6 +90,15 @@ builder.Services.AddScoped<IExamResultRepository, ExamResultRepository>();
 builder.Services.AddScoped<IExamResultService, ExamResultService>();
 builder.Services.AddScoped<IScholarshipExamResultRepository, ScholarshipExamResultRepository>();
 builder.Services.AddScoped<IScholarshipExamResultService, ScholarshipExamResultService>();
+builder.Services.AddScoped<IExamScoreChangeRepository, ExamScoreChangeRepository>();
+builder.Services.AddScoped<IExamRequestRepository, ExamRequestRepository>();
+builder.Services.AddScoped<IExamRequestService, ExamRequestService>();
+builder.Services.AddScoped<IScholarshipBenefitRepository, ScholarshipBenefitRepository>();
+builder.Services.AddScoped<IScholarshipWaitlistRepository, ScholarshipWaitlistRepository>();
+builder.Services.AddScoped<IScholarshipWaitlistService, ScholarshipWaitlistService>();
+builder.Services.AddScoped<IAccountSecurityRepository, AccountSecurityRepository>();
+builder.Services.AddScoped<ITwoStepSignInService, TwoStepSignInService>();
+builder.Services.AddScoped<IEmailChangeConfirmation, EmailChangeConfirmation>();
 builder.Services.AddScoped<IInterviewRepository, InterviewRepository>();
 builder.Services.AddScoped<IInterviewService, InterviewService>();
 builder.Services.AddScoped<IEvaluatorDashboardRepository, EvaluatorDashboardRepository>();
@@ -116,7 +125,7 @@ builder.Services.AddScoped<IDepartmentScopeRepository, DepartmentScopeRepository
 builder.Services.AddScoped<IAcademicHeadScopeService, AcademicHeadScopeService>();
 builder.Services.AddScoped<ISemesterRepository, SemesterRepository>();
 builder.Services.AddScoped<ISemesterService, SemesterService>();
-builder.Services.AddScoped<ISuperAdminGuard, SuperAdminGuard>();
+builder.Services.AddScoped<IAdminGuard, AdminGuard>();
 builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IRoleAccessRepository, RoleAccessRepository>();
 builder.Services.AddScoped<IRoleAccessService, RoleAccessService>();
@@ -137,6 +146,9 @@ builder.Services.AddScoped<INotificationDispatchService, NotificationDispatchSer
 builder.Services.AddScoped<IDeadlineReminderRepository, DeadlineReminderRepository>();
 builder.Services.AddScoped<IDeadlineReminderService, DeadlineReminderService>();
 builder.Services.AddHostedService<DeadlineReminderBackgroundService>();
+builder.Services.AddScoped<IReportSummaryRepository, ReportSummaryRepository>();
+builder.Services.AddHostedService<ScheduledReportService>();
+builder.Services.AddScoped<IHighlightsRepository, HighlightsRepository>();
 builder.Services.AddHostedService<AcademicCatalogRefreshService>();
 builder.Services.AddScoped<IInquiryRepository, InquiryRepository>();
 builder.Services.AddScoped<IApplicantInquiryService, ApplicantInquiryService>();
@@ -159,6 +171,8 @@ builder.Services
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.SigningKey)),
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero,
+            // Logins are only ever signed this way, so a token that names another method is not looked at.
+            ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
         };
 
         // The token travels in the HttpOnly cookie, not an Authorization header.
@@ -190,6 +204,17 @@ builder.Services
                 // Signed out (see AuthController.Logout): the token still verifies, but the session is over.
                 var tokenId = context.Principal?.FindFirstValue(JwtRegisteredClaimNames.Jti);
                 if (tokenId is not null && services.GetRequiredService<IMemoryCache>().TryGetValue(AuthConstants.RevokedTokenKey(tokenId), out _))
+                {
+                    context.Fail("This login was signed out.");
+                    return;
+                }
+
+                // The memory list is empty after a restart, so the database is asked too (at most twice a minute per login).
+                if (tokenId is not null && await services.GetRequiredService<IMemoryCache>().GetOrCreateAsync($"revoked-db:{tokenId}", async entry =>
+                {
+                    entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(30);
+                    return await services.GetRequiredService<IAccountSecurityRepository>().IsTokenRevokedAsync(tokenId, context.HttpContext.RequestAborted);
+                }))
                 {
                     context.Fail("This login was signed out.");
                     return;
@@ -256,6 +281,12 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 // Without a mail login, password reset links and notification emails silently never arrive; say so in the log at start-up.
+// Everything else the host must provide is listed once at startup (email has its own warning below).
+foreach (var problem in ConfigurationCheck.Problems(app.Configuration, app.Environment.IsDevelopment()))
+{
+    app.Logger.LogWarning("Setup: {Problem}", problem);
+}
+
 var smtpProblems = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SmtpOptions>>().Value.Problems();
 if (smtpProblems.Count > 0)
 {
@@ -289,7 +320,8 @@ app.Use(async (context, next) =>
     headers["X-Content-Type-Options"] = "nosniff";
     headers["X-Frame-Options"] = "DENY";
     headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
-    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=()";
+    // The camera is for this site only: staff scan the QR code on an exam permit.
+    headers["Permissions-Policy"] = "camera=(self), microphone=(), geolocation=(), payment=()";
     if (!app.Environment.IsDevelopment())
     {
         headers["Content-Security-Policy"] =
@@ -303,6 +335,8 @@ app.Use(async (context, next) =>
 
 app.UseHttpsRedirection();
 app.UseCors(FrontendCorsPolicy);
+// After CORS (preflights are answered there), before sign-in: a change sent by another website is refused outright.
+app.UseMiddleware<SameOriginMiddleware>();
 
 // An exception nothing else handled becomes a JSON 500 here, inside the CORS
 // middleware, so the response keeps its CORS headers. Left to Kestrel, the
@@ -341,7 +375,7 @@ app.UseStaticFiles();
 
 app.UseAuthentication();
 // After authentication (needs the caller's role), before authorization: a page
-// the Super Admin switched off for a role is refused here.
+// an Admin switched off for a role is refused here.
 app.UseMiddleware<RoleAccessMiddleware>();
 app.UseAuthorization();
 app.MapControllers();

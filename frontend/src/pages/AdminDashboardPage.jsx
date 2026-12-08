@@ -1,3 +1,4 @@
+import RoleHighlights from "../components/RoleHighlights.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getAdminDashboard } from "../api/adminDashboardApi.js";
@@ -478,6 +479,7 @@ export default function AdminDashboardPage() {
       {!isEvaluator && workspace === "scholarship" && <ScholarshipSummary academicYear={academicYear} />}
 
       {!isEvaluator && <ShortcutFab />}
+      <RoleHighlights />
     </AppLayout>
   );
 }

@@ -1,3 +1,4 @@
+import TwoStepSettings from "../components/ui/TwoStepSettings.jsx";
 import { useEffect, useMemo, useState } from "react";
 import { changeMyPassword } from "../api/profileApi.js";
 import { getMyNotificationPreferences, setMyNotificationPreference } from "../api/notificationPreferencesApi.js";
@@ -262,6 +263,7 @@ export default function ApplicantSettingsPage() {
       )}
       </div>
       </div>
+      <TwoStepSettings />
     </AppLayout>
   );
 }

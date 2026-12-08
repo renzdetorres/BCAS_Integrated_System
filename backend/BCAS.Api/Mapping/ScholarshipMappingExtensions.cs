@@ -46,6 +46,7 @@ public static class ScholarshipMappingExtensions
         Status = application.Status,
         SubmittedAt = application.SubmittedAt,
         LevelApplied = application.Details.LevelApplied,
+        LowestGrade = application.Details.LowestGrade,
         Form = application.Details,
     };
 }

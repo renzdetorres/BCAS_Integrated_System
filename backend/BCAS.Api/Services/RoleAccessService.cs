@@ -10,13 +10,13 @@ public class RoleAccessService : IRoleAccessService
     private static readonly TimeSpan CacheLifetime = TimeSpan.FromSeconds(30);
 
     private readonly IRoleAccessRepository _repository;
-    private readonly ISuperAdminGuard _superAdminGuard;
+    private readonly IAdminGuard _adminGuard;
     private readonly IMemoryCache _cache;
 
-    public RoleAccessService(IRoleAccessRepository repository, ISuperAdminGuard superAdminGuard, IMemoryCache cache)
+    public RoleAccessService(IRoleAccessRepository repository, IAdminGuard adminGuard, IMemoryCache cache)
     {
         _repository = repository;
-        _superAdminGuard = superAdminGuard;
+        _adminGuard = adminGuard;
         _cache = cache;
     }
 
@@ -31,15 +31,15 @@ public class RoleAccessService : IRoleAccessService
         var blocked = await GetBlockedForRoleAsync(role, cancellationToken);
         if (blocked.Count == 0) return blocked;
 
-        // A Super Admin can never be locked out of what they manage.
-        return role == "Admin" && await _superAdminGuard.IsSuperAdminAsync(userId, cancellationToken)
+        // An Admin can never be locked out of what they manage.
+        return role == "Admin" && await _adminGuard.IsAdminAsync(userId, cancellationToken)
             ? new HashSet<string>()
             : blocked;
     }
 
     public async Task<bool> SetBlockedAsync(Guid actorUserId, string role, string featureKey, bool blocked, CancellationToken cancellationToken = default)
     {
-        await _superAdminGuard.EnsureAsync(actorUserId, "change what a role can access", cancellationToken);
+        await _adminGuard.EnsureAsync(actorUserId, "change what a role can access", cancellationToken);
 
         if (!FeatureCatalog.IsKnown(role, featureKey)) return false;
 

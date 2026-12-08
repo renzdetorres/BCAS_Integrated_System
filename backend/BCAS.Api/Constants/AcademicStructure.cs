@@ -79,6 +79,16 @@ public static partial class AcademicStructure
         return category == College ? strandOrProgram?.Trim() ?? string.Empty : level;
     }
 
+    /// <summary>
+    /// The curriculum a High School applicant chose, in its canonical spelling. Other categories have none.
+    /// Throws when a High School applicant chose nothing or something not on the school's list.
+    /// </summary>
+    public static string? ValidateCurriculum(string category, string? curriculum) =>
+        category != HighSchool
+            ? null
+            : AcademicCatalog.Current.Curricula.FirstOrDefault(c => string.Equals(c, curriculum?.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidEntranceFormException("Choose a curriculum for High School.");
+
     /// <summary>The canonical spelling of the chosen term or semester (empty for categories without one).</summary>
     public static string NormalizeTerm(string category, string? term) =>
         Categories.TryGetValue(category, out var shape)

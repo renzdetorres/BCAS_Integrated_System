@@ -12,8 +12,7 @@ public class SemesterResponse
 }
 
 /// <summary>
-/// The school calendar as the scholarship lock sees it, plus whether the
-/// caller may override the lock and manage semesters.
+/// The school calendar as the scholarship lock sees it.
 /// </summary>
 public class SemesterOverviewResponse
 {
@@ -21,6 +20,4 @@ public class SemesterOverviewResponse
 
     /// <summary>The semester in progress today, or null - while set, scholarships are locked.</summary>
     public SemesterResponse? Ongoing { get; set; }
-
-    public bool CallerIsSuperAdmin { get; set; }
 }

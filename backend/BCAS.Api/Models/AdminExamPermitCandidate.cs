@@ -21,4 +21,7 @@ public class AdminExamPermitCandidate
     public string? SchoolLastAttended { get; set; }
     public string? LevelApplying { get; set; }
     public string? Program { get; set; }
+
+    /// <summary>Every permit ever issued to this applicant, including ones for earlier bookings.</summary>
+    public int PermitsIssued { get; set; }
 }

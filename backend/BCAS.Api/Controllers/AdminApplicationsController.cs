@@ -80,6 +80,7 @@ public class AdminApplicationsController : ControllerBase
     /// workflow (BISAASS-56/57); every change is recorded in the
     /// status-history audit trail.
     /// </summary>
+    [Authorize(Roles = "Admin")]
     [HttpPatch("{applicationId:guid}/status")]
     [ProducesResponseType(typeof(AdminApplicationListItemResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

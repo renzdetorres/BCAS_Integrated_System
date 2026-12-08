@@ -19,7 +19,10 @@ public sealed record AcademicCatalogData(
     IReadOnlyList<string> Terms,
     IReadOnlyList<string> Semesters,
     IReadOnlyDictionary<string, IReadOnlyList<string>> YearLevels,
-    IReadOnlyList<CatalogProgram> CollegePrograms);
+    IReadOnlyList<CatalogProgram> CollegePrograms,
+    // High School curricula (for example the combined Science and Mathematics one) and the school's grading quarters.
+    IReadOnlyList<string> Curricula,
+    IReadOnlyList<string> Quarters);
 
 public static class AcademicCatalog
 {
@@ -54,7 +57,9 @@ public static class AcademicCatalog
             new CatalogProgram("BSED", "Bachelor of Science in Education"),
             new CatalogProgram("BSA", "Bachelor of Science in Accountancy"),
             new CatalogProgram("BSIT", "Bachelor of Science in Information Technology"),
-        });
+        },
+        Curricula: new[] { "Regular", "Science-Math" },
+        Quarters: new[] { "1st Quarter", "2nd Quarter", "3rd Quarter", "4th Quarter" });
 
     private static volatile AcademicCatalogData _current = Defaults;
 
@@ -91,7 +96,9 @@ public static class AcademicCatalog
             Read<string[]>(config, SchoolConfigKeys.AcademicTerms, Array.Empty<string>()) is { Length: > 0 } terms ? terms : Defaults.Terms,
             Read<string[]>(config, SchoolConfigKeys.AcademicSemesters, Array.Empty<string>()) is { Length: > 0 } semesters ? semesters : Defaults.Semesters,
             merged,
-            programs.Length > 0 ? programs : Defaults.CollegePrograms);
+            programs.Length > 0 ? programs : Defaults.CollegePrograms,
+            Read<string[]>(config, SchoolConfigKeys.AcademicCurricula, Array.Empty<string>()) is { Length: > 0 } curricula ? curricula : Defaults.Curricula,
+            Read<string[]>(config, SchoolConfigKeys.AcademicQuarters, Array.Empty<string>()) is { Length: > 0 } quarters ? quarters : Defaults.Quarters);
     }
 
     /// <summary>The catalog as the JSON strings stored under each Academic.* key.</summary>
@@ -102,6 +109,8 @@ public static class AcademicCatalog
         [SchoolConfigKeys.AcademicSemesters] = JsonSerializer.Serialize(data.Semesters, Json),
         [SchoolConfigKeys.AcademicYearLevels] = JsonSerializer.Serialize(data.YearLevels, Json),
         [SchoolConfigKeys.AcademicPrograms] = JsonSerializer.Serialize(data.CollegePrograms, Json),
+        [SchoolConfigKeys.AcademicCurricula] = JsonSerializer.Serialize(data.Curricula, Json),
+        [SchoolConfigKeys.AcademicQuarters] = JsonSerializer.Serialize(data.Quarters, Json),
     };
 
     // ---- Validation of what an admin saves ---------------------------------

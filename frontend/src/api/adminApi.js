@@ -41,12 +41,12 @@ export async function listUsers() {
   return response.json();
 }
 
-export async function updateUser(userId, { firstName, lastName, email, role, department }) {
+export async function updateUser(userId, { firstName, lastName, email, role, department, emailCode }) {
   const response = await fetch(`${API_BASE_URL}/api/admin/users/${userId}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     credentials: "include",
-    body: JSON.stringify({ firstName, lastName, email, role, department: department || null }),
+    body: JSON.stringify({ firstName, lastName, email, role, department: department || null, emailCode: emailCode || undefined }),
   });
 
   const data = await response.json().catch(() => null);
@@ -59,7 +59,7 @@ export async function updateUser(userId, { firstName, lastName, email, role, dep
   return data;
 }
 
-/** Admin with full controls only: permanently deletes an account and its records. */
+/** Admin only: permanently deletes an account and its records. */
 export async function deleteUser(userId) {
   const response = await fetch(`${API_BASE_URL}/api/admin/users/${userId}`, {
     method: "DELETE",
@@ -85,24 +85,6 @@ export async function setUserActiveStatus(userId, isActive) {
   if (!response.ok) {
     const message = resolveErrorMessage(response, data, "Failed to update account status. Please try again.");
     throw new ApiError(message, response.status);
-  }
-
-  return data;
-}
-
-/** Super Admin only: grants or revokes Super Admin on an Admin account. */
-export async function setUserSuperAdmin(userId, isSuperAdmin) {
-  const response = await fetch(`${API_BASE_URL}/api/admin/users/${userId}/super-admin`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    credentials: "include",
-    body: JSON.stringify({ isSuperAdmin }),
-  });
-
-  const data = await response.json().catch(() => null);
-
-  if (!response.ok) {
-    throw new ApiError(resolveErrorMessage(response, data, "Failed to change full Admin controls."), response.status);
   }
 
   return data;

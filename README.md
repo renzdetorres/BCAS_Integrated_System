@@ -2,6 +2,47 @@
 
 BCAS Integrated Scholarship and Admissions Application and Screening System.
 
+## Current features (updated December 2026)
+
+This section describes what the system does today. The ticket-by-ticket notes further down are history and can be out of date.
+
+| Area | What it does |
+|---|---|
+| Admission | 7-stage tracker, 5-step application with documents, on-screen signatures, exam fee paid by the school's QR code and verified by Accounting. |
+| Entrance and scholarship exams | Support Staff (and Admin) encode scores, one at a time or in bulk, and release them; the Evaluator can only view. A released score can be corrected with a reason; every change is kept in a history. |
+| Retake and appeal | One request per result within 7 days, decided by the Admin. Retake requests are for a Failed result. |
+| Exam permit | Photo, verification code and QR code; staff scan it with a camera. Every permit issued is counted. |
+| Scholarships | Benefit table per level (Grade 7, Grade 11, First Year College), editable by the Admin; waitlist with automatic promotion and an optional limit per level. |
+| Accounts | Every account, applicants included, signs in with an emailed 6-digit code; a device can be remembered for 30 days (a password or email change forgets it). A new email address takes effect only after the code sent to it is entered. Signing out is remembered across restarts. Changes sent from another website are refused. |
+| Reports and dashboards | Year-by-year comparison, weekly or monthly emailed summary, print / save as PDF, "Needs attention" counts per role. |
+| Announcements | Managed by Admin and Academic Head; read by every other role. |
+| Curriculum and quarters | High School applicants choose a curriculum (Regular or Science-Math); Grade 7 and Grade 11 scholarship applicants say which quarter their average is from. Both lists are edited under System Settings. |
+
+Not included: an online payment gateway and SMS messages (both need paid accounts).
+
+### Roles
+
+Applicant, Evaluator, Support Staff, Accounting, Academic Head and Admin.
+
+### Testing
+
+```
+dotnet test backend/BCAS.Api.Tests
+cd frontend && npm ci && npm test && npm run build
+```
+
+The deployment workflow runs both test suites first; a failing test stops the deploy.
+
+### Database changes
+
+Add a numbered file to `backend/BCAS.Api/Data/Migrations` (for example `0002_add_column.sql`). The API applies each file once at startup and records it in `dbo.SchemaMigrations`. Never edit a file that has been released.
+
+### Host settings
+
+Required: `ConnectionStrings__BcasDb`, `Jwt__SigningKey` (32 characters or more), `Frontend__BaseUrl`, and the `Smtp__*` email settings. Missing ones are logged at startup and listed on the Admin's System Settings page.
+
+**Locked out because email stopped working?** Set `Security__SignInCode=false` on the host and restart: people whose email was already confirmed then sign in with the password only. Remove the setting once email works again.
+
 ## Structure
 
 - `backend/BCAS.Api/` - ASP.NET Core (C#) Web API (`Constants`, `Controllers`, `Data`, `Exceptions`, `Extensions`, `Mapping`, `Models`, `Services`)
@@ -1175,8 +1216,9 @@ email isn't set up.
 
 ### Protecting accounts from being taken over
 
-- **Admin accounts:** only an Admin with full controls (Super Admin) can change an Admin account's email or role, make
-  someone an Admin, create an Admin account, or switch another Admin on or off. An Admin can still fix their own name.
+- **Admin accounts:** only an active Admin (who has full control; there is no separate Super Admin) can change an Admin
+  account's email or role, make someone an Admin, create an Admin account, or switch another Admin on or off. The last
+  active Admin can't be deactivated, deleted or moved to another role. An Admin can still fix their own name.
   The audit log entry names the account by id and records what the email and role were before.
 - **Email changes:** a staff member changing their own email must type their current password (it shares the five-try
   limit above), and the old address is emailed. An Admin changing someone's email also emails the old address.

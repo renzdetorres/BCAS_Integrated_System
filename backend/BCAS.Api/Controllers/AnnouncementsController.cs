@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BCAS.Api.Controllers;
 
-[Authorize(Roles = "Applicant")]
+// The staff roles without an announcements screen of their own read the same list as applicants.
+[Authorize(Roles = "Applicant,Evaluator,SupportStaff,Accounting")]
 [ApiController]
 [Route("api/announcements")]
 public class AnnouncementsController : ControllerBase

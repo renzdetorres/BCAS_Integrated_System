@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getMyExamResult } from "../api/admissionStepsApi.js";
+import { getMyExamRequests, getMyExamResult, submitExamRequest } from "../api/admissionStepsApi.js";
 import { ApiError } from "../api/apiClient.js";
 import { formatCalendarDate, formatDateTime } from "../utils/format.js";
 import AppLayout from "../components/layout/AppLayout.jsx";
@@ -17,6 +17,114 @@ const HEADLINE = {
   Failed: "You did not pass the entrance exam",
   Retake: "You need to retake the entrance exam",
 };
+
+const REQUEST_LABEL = { Retake: "Retake request", Appeal: "Appeal" };
+
+/**
+ * Ask for another attempt (Failed) or a second look at the score (Failed or Retake), and see the answers. Nothing is
+ * shown when there is nothing to ask for and nothing was asked before.
+ */
+function ExamRequests() {
+  const [data, setData] = useState(null);
+  const [type, setType] = useState(null);
+  const [reason, setReason] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getMyExamRequests()
+      .then((response) => !cancelled && setData(response))
+      // The result above still shows if this part can't load.
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!data || (!data.canRequestRetake && !data.canAppeal && data.requests.length === 0)) return null;
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setIsSending(true);
+    setErrorMessage(null);
+    try {
+      setData(await submitExamRequest({ requestType: type, reason: reason.trim() }));
+      setType(null);
+      setReason("");
+    } catch (error) {
+      setErrorMessage(error instanceof ApiError ? error.message : "Failed to send your request.");
+    } finally {
+      setIsSending(false);
+    }
+  }
+
+  return (
+    <Card>
+      <h2 className="result-heading">Retake and appeal</h2>
+
+      {(data.canRequestRetake || data.canAppeal) && !type && (
+        <>
+          <p className="form-note">
+            You can send one request about this result until {formatDateTime(data.deadline)}.
+          </p>
+          <div className="result-request-buttons">
+            {data.canRequestRetake && (
+              <button type="button" className="btn btn-primary" onClick={() => setType("Retake")}>
+                Request retake
+              </button>
+            )}
+            {data.canAppeal && (
+              <button type="button" className="btn btn-secondary" onClick={() => setType("Appeal")}>
+                File appeal
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      {type && (
+        <form onSubmit={handleSubmit}>
+          <div className="form-row">
+            <label htmlFor="request-reason">
+              {type === "Retake" ? "Why should you get another attempt?" : "Why do you think the result should be checked?"}
+            </label>
+            <textarea id="request-reason" rows={4} minLength={10} maxLength={1000} required value={reason} onChange={(e) => setReason(e.target.value)} />
+          </div>
+          {errorMessage && (
+            <p className="form-error" role="alert">
+              {errorMessage}
+            </p>
+          )}
+          <div className="result-request-buttons">
+            <button type="submit" className="btn btn-primary" disabled={isSending || reason.trim().length < 10}>
+              {isSending ? "Sending..." : type === "Retake" ? "Send retake request" : "Send appeal"}
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => setType(null)} disabled={isSending}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {data.requests.length > 0 && (
+        <ul className="result-requests">
+          {data.requests.map((request) => (
+            <li key={request.requestId}>
+              <div>
+                <strong>{REQUEST_LABEL[request.requestType]}</strong>{" "}
+                <StatusBadge status={request.status} label={request.status === "Pending" ? "Waiting for an answer" : request.status} />
+              </div>
+              <span className="ui-cell-muted">Sent {formatDateTime(request.createdAt)}</span>
+              <p>{request.reason}</p>
+              {request.decisionNote && <p className="ui-cell-muted">School's note: {request.decisionNote}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
 
 export default function ExamResultPage() {
   const [result, setResult] = useState(null);
@@ -113,6 +221,8 @@ export default function ExamResultPage() {
           )}
         </Card>
       )}
+
+      {result && <ExamRequests />}
     </AppLayout>
   );
 }

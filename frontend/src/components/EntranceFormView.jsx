@@ -71,10 +71,12 @@ export default function EntranceFormView({ data }) {
 
       <div className="entrance-form-signatures">
         <div>
+          {f.studentSignatureImage && <img className="entrance-form-signature-image" src={f.studentSignatureImage} alt="Student's signature" />}
           <span className="entrance-form-signature">{f.studentSignature}</span>
           <span className="entrance-form-caption">Student's signature over printed name</span>
         </div>
         <div>
+          {f.guardianSignatureImage && <img className="entrance-form-signature-image" src={f.guardianSignatureImage} alt="Parent's or guardian's signature" />}
           <span className="entrance-form-signature">{f.guardianSignature}</span>
           <span className="entrance-form-caption">Parent's / guardian's signature over printed name</span>
         </div>

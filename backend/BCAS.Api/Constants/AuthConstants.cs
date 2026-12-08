@@ -4,6 +4,11 @@ public static class AuthConstants
 {
     public const string AuthCookieName = "bcas_auth";
 
+
+    /// <summary>Remembers a device that already passed the emailed sign-in code (see TrustedDevice).</summary>
+
+    public const string DeviceCookieName = "bcas_device";
+
     /// <summary>Where the per-request account check keeps its short-lived copy of an account; evicted on a password change.</summary>
     public static string SessionCacheKey(Guid userId) => $"session:{userId}";
 

@@ -1,3 +1,4 @@
+import ReportExtras from "../components/ReportExtras.jsx";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -816,6 +817,7 @@ export default function AdminReportsPage() {
       </nav>
 
       <ActiveComponent />
+      <ReportExtras />
     </AppLayout>
   );
 }

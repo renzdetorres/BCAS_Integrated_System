@@ -77,6 +77,7 @@ public class AdmissionApplicationService : IAdmissionApplicationService
         request.CourseAppliedFor = AcademicStructure.ValidateLevel(request.Department, form.YearLevel, form.AcademicTerm, request.Department == AcademicStructure.College ? program : request.CourseAppliedFor);
         form.YearLevel = AcademicStructure.NormalizeYearLevel(request.Department, form.YearLevel);
         form.AcademicTerm = AcademicStructure.NormalizeTerm(request.Department, form.AcademicTerm);
+        form.Curriculum = AcademicStructure.ValidateCurriculum(request.Department, form.Curriculum);
 
         var profile = await _profileRepository.GetByUserIdAsync(userId, cancellationToken)
             ?? throw new ProfileIncompleteException();

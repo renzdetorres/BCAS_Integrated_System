@@ -19,6 +19,7 @@ public class ScholarshipPipelineRow
     public decimal GradeAverage { get; set; }
     public string Status { get; set; } = string.Empty;
     public DateTime SubmittedAt { get; set; }
+    public int? WaitlistPosition { get; set; }
     public string? Verdict { get; set; }
     public bool ExamScheduled { get; set; }
     public string? ExamStatus { get; set; }
@@ -79,7 +80,9 @@ public static class ScholarshipTracker
         switch (row.Status)
         {
             case "Waitlisted":
-                return (0, "On the waitlist", "The scholarship is full right now. Your application moves forward automatically if a slot opens.", null);
+                return (0, "On the waitlist",
+                    (row.WaitlistPosition is { } place ? $"You are number {place} in line. " : string.Empty) +
+                    "The scholarship is full right now. Your application moves forward automatically if a slot opens.", null);
             case "Submitted":
                 // Submitting is the applicant's own step, so it is done: they wait in the evaluation stage (stage 2 of 6).
                 return (1, "Waiting for evaluation", "Your application is received. Upload the scholarship documents so evaluation can begin.", "/application-tracking");
@@ -245,7 +248,11 @@ SELECT sa.ApplicationId, sa.UserId, u.FirstName, u.LastName, u.Email, sc.Name AS
        scr.Verdict,
        sel.ExamScheduleSelectionId, sel.ExamStatus,
        er.Result AS ExamResult, er.Score AS ExamScore, er.Remarks AS ExamRemarks, er.ReleasedAt AS ExamReleasedAt,
-       ie.ApplicationId AS InterviewId, ie.InterviewScore, ie.EssayScore, ie.Notes AS InterviewNotes
+       ie.ApplicationId AS InterviewId, ie.InterviewScore, ie.EssayScore, ie.Notes AS InterviewNotes,
+       CASE WHEN sa.Status = N'Waitlisted' THEN
+           (SELECT COUNT(*) FROM dbo.ScholarshipApplications w
+            WHERE w.ScholarshipId = sa.ScholarshipId AND w.Status = N'Waitlisted' AND w.IsArchived = 0 AND w.SubmittedAt <= sa.SubmittedAt)
+       END AS WaitlistPosition
 FROM dbo.ScholarshipApplications sa
 JOIN dbo.Users u ON u.UserId = sa.UserId
 JOIN dbo.Scholarships sc ON sc.ScholarshipId = sa.ScholarshipId
@@ -329,7 +336,7 @@ LEFT JOIN dbo.ScholarshipInterviewEvaluations ie ON ie.ApplicationId = sa.Applic
     public Task<ScholarshipApplicantRowResponse> RecordExamResultAsync(
         Guid applicationId, RecordScholarshipExamResultRequest request, Guid recordedByUserId, CancellationToken cancellationToken = default) =>
         throw new AdmissionStepException(
-            "Scholarship exam results are recorded and released under Exam Results: the Evaluator records the score, then Support Staff release it.");
+            "Scholarship exam results are recorded and released under Exam Results.");
 
     public async Task<ScholarshipApplicantRowResponse> RecordInterviewAsync(
         Guid applicationId, RecordScholarshipInterviewRequest request, Guid evaluatedByUserId, CancellationToken cancellationToken = default)
@@ -444,6 +451,7 @@ ORDER BY sa.SubmittedAt DESC;";
                 EssayScore = Number("EssayScore"),
                 InterviewNotes = Text("InterviewNotes"),
                 Interviewed = !reader.IsDBNull(reader.GetOrdinal("InterviewId")),
+                WaitlistPosition = reader.IsDBNull(reader.GetOrdinal("WaitlistPosition")) ? null : reader.GetInt32(reader.GetOrdinal("WaitlistPosition")),
             });
         }
 

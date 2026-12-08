@@ -34,6 +34,18 @@ public interface IExamResultService
     Task<ExamResultQueueItem> ReleaseAsync(Guid applicationId, Guid releasedByUserId, CancellationToken cancellationToken = default);
 
     Task<MyExamResultResponse> GetMyResultAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Corrects a score after it was released (a typing mistake found later). A reason is required and is kept in the
+    /// history. The corrected score must lead to the same result, because the application has already moved on.
+    /// </summary>
+    Task<ExamResultQueueItem> CorrectAsync(Guid applicationId, CorrectExamResultRequest request, Guid correctedByUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Everything that happened to this applicant's score: recorded, corrected, released.</summary>
+    Task<IReadOnlyList<ExamScoreChangeResponse>> GetHistoryAsync(Guid applicationId, CancellationToken cancellationToken = default);
+
+    /// <summary>Tells the department's Academic Heads that this applicant passed and can be scheduled for an interview.</summary>
+    Task NotifyDepartmentHeadsOfPassAsync(Guid applicationId, CancellationToken cancellationToken = default);
 }
 
 public class ExamResultService : IExamResultService
@@ -46,6 +58,7 @@ public class ExamResultService : IExamResultService
     private readonly INotificationDispatchService _notifications;
     private readonly IInterviewRepository _interviewRepository;
     private readonly ISchoolConfigService _schoolConfig;
+    private readonly IExamScoreChangeRepository _changes;
     private readonly ILogger<ExamResultService> _logger;
 
     public ExamResultService(
@@ -57,8 +70,10 @@ public class ExamResultService : IExamResultService
         INotificationDispatchService notifications,
         IInterviewRepository interviewRepository,
         ISchoolConfigService schoolConfig,
+        IExamScoreChangeRepository changes,
         ILogger<ExamResultService> logger)
     {
+        _changes = changes;
         _interviewRepository = interviewRepository;
         _schoolConfig = schoolConfig;
         _repository = repository;
@@ -111,11 +126,16 @@ public class ExamResultService : IExamResultService
         var remarks = string.IsNullOrWhiteSpace(request.Remarks) ? null : request.Remarks.Trim();
         var examDate = await _repository.GetBookedExamDateAsync(item.UserId, cancellationToken);
         var previousResult = item.Result;
+        var previousScore = item.Score;
         var corrected = await _repository.UpdatePendingAsync(applicationId, result, score, remarks, examDate, recordedByUserId, cancellationToken);
         if (!corrected)
         {
             await _repository.InsertAsync(applicationId, item.UserId, result, score, remarks, examDate, recordedByUserId, cancellationToken);
         }
+
+        await _changes.AddAsync(
+            applicationId, ExamTypes.Entrance, corrected ? "Corrected" : "Recorded",
+            corrected ? previousScore : null, score, corrected ? previousResult : null, result, remarks, recordedByUserId, cancellationToken);
 
         // A passing score sends the applicant to their department's Academic Head straight away, so the interview can be
         // scheduled before the result is released. (Once per pass: correcting a score that already passed sends nothing more.)
@@ -125,8 +145,68 @@ public class ExamResultService : IExamResultService
         }
 
         _logger.LogInformation("Exam score recorded for application {ApplicationId} by {UserId} (result {Result}, awaiting release)", applicationId, recordedByUserId, result);
+
+        // Support Staff encode scores and the applicant is told in the same step, unless they chose to hold it for review.
+        if (request.ReleaseNow)
+        {
+            return await ReleaseAsync(applicationId, recordedByUserId, cancellationToken);
+        }
+
         return (await _repository.GetQueueItemAsync(applicationId, cancellationToken))!;
     }
+
+    public async Task<ExamResultQueueItem> CorrectAsync(
+        Guid applicationId, CorrectExamResultRequest request, Guid correctedByUserId, CancellationToken cancellationToken = default)
+    {
+        var rules = await GetRulesAsync(cancellationToken);
+        var score = request.Score ?? throw new AdmissionStepException("Enter the corrected raw score.");
+        if (score < 0 || score > rules.TotalItems)
+        {
+            throw new AdmissionStepException($"The raw score must be between 0 and {rules.TotalItems}, the number of items on the exam.");
+        }
+
+        var reason = request.Reason?.Trim();
+        if (string.IsNullOrEmpty(reason))
+        {
+            throw new AdmissionStepException("Say why the score is being corrected.");
+        }
+
+        var item = await _repository.GetQueueItemAsync(applicationId, cancellationToken)
+            ?? throw new ApplicationNotFoundException(applicationId);
+
+        if (item.Result is null || item.ReleasedAt is null)
+        {
+            throw new AdmissionStepException("Only a score that was already released needs a correction. Record the score again instead.");
+        }
+
+        var result = ExamScoring.Decide(score, item.Attempts, rules);
+        if (result != item.Result)
+        {
+            throw new AdmissionStepException(
+                $"A score of {score:0.##} would change the result from {item.Result} to {result}, but the application has already moved on. " +
+                "Only a correction that keeps the same result can be made here.");
+        }
+
+        var oldScore = item.Score;
+        await _repository.CorrectReleasedAsync(applicationId, result, score, correctedByUserId, cancellationToken);
+        await _changes.AddAsync(applicationId, ExamTypes.Entrance, "CorrectedAfterRelease", oldScore, score, item.Result, result, reason, correctedByUserId, cancellationToken);
+
+        var applicant = await _userRepository.GetByIdAsync(item.UserId, cancellationToken);
+        if (applicant is not null)
+        {
+            await _notifications.NotifyStaffMessageAsync(
+                item.UserId, applicant.Email, applicant.FirstName,
+                "Your entrance exam score was corrected",
+                $"Your entrance exam score was corrected from {oldScore:0.##} to {score:0.##}. Your result is still {result}.",
+                cancellationToken);
+        }
+
+        _logger.LogInformation("Released exam score corrected for application {ApplicationId} by {UserId}", applicationId, correctedByUserId);
+        return (await _repository.GetQueueItemAsync(applicationId, cancellationToken))!;
+    }
+
+    public Task<IReadOnlyList<ExamScoreChangeResponse>> GetHistoryAsync(Guid applicationId, CancellationToken cancellationToken = default) =>
+        _changes.GetAsync(applicationId, ExamTypes.Entrance, cancellationToken);
 
     public async Task<ExamResultQueueItem> ReleaseAsync(Guid applicationId, Guid releasedByUserId, CancellationToken cancellationToken = default)
     {
@@ -138,7 +218,7 @@ public class ExamResultService : IExamResultService
             throw new AdmissionStepException(
                 item.ReleasedAt is not null
                     ? "This result has already been released to the applicant."
-                    : "There is no recorded score to release yet. The Evaluator records the score first.");
+                    : "There is no recorded score to release yet. Record the score first.");
         }
 
         var result = item.Result;
@@ -164,6 +244,7 @@ public class ExamResultService : IExamResultService
             cancellationToken);
 
         await _repository.ReleaseAsync(applicationId, cancellationToken);
+        await _changes.AddAsync(applicationId, ExamTypes.Entrance, "Released", item.Score, item.Score, result, result, null, releasedByUserId, cancellationToken);
 
         // A retake starts over at choosing a slot, so the old booking (and its permit) goes.
         if (result == "Retake")
@@ -187,6 +268,15 @@ public class ExamResultService : IExamResultService
 
         _logger.LogInformation("Exam result {Result} released for application {ApplicationId} by {UserId}", result, applicationId, releasedByUserId);
         return (await _repository.GetQueueItemAsync(applicationId, cancellationToken))!;
+    }
+
+    public async Task NotifyDepartmentHeadsOfPassAsync(Guid applicationId, CancellationToken cancellationToken = default)
+    {
+        var item = await _repository.GetQueueItemAsync(applicationId, cancellationToken);
+        if (item is not null)
+        {
+            await NotifyAcademicHeadsAsync(item, cancellationToken);
+        }
     }
 
     /// <summary>Tells the active Academic Heads of the applicant's department that someone passed and is ready to be scheduled.</summary>
@@ -264,6 +354,16 @@ public class ExamResultService : IExamResultService
                 response.NextStepPath = application.Status == "DocumentsCleared" ? "/exam-schedule" : "/exam-permit";
                 break;
             default:
+                // A Failed result on an application that is open again means a retake request was approved.
+                if (application.Status is "DocumentsCleared" or "ExamScheduled")
+                {
+                    response.NextStep = application.Status == "DocumentsCleared"
+                        ? "Your retake request was approved. Choose a new exam schedule."
+                        : "Your retake request was approved. Your new schedule is shown on your exam permit.";
+                    response.NextStepPath = application.Status == "DocumentsCleared" ? "/exam-schedule" : "/exam-permit";
+                    break;
+                }
+
                 response.NextStep = "You did not pass the entrance exam. Contact the admissions office if you'd like to know what other options the school offers.";
                 break;
         }

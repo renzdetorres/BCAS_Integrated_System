@@ -171,7 +171,7 @@ export default function ScholarshipScreeningPage() {
             <Card className="screening-dossier">
               <div className="screening-dossier-section">
                 <h2>Application Form</h2>
-                <ScholarshipFormSummary form={application.form} />
+                <ScholarshipFormSummary form={application.form} gradeAverage={application.gradeAverage} />
               </div>
 
               <div className="screening-dossier-section">

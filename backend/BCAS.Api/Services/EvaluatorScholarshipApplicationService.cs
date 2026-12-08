@@ -15,7 +15,10 @@ public class EvaluatorScholarshipApplicationService : IEvaluatorScholarshipAppli
     private readonly IScholarshipApplicationRepository _scholarshipApplicationRepository;
     private readonly ILogger<EvaluatorScholarshipApplicationService> _logger;
 
+    private readonly IScholarshipWaitlistService _waitlist;
+
     public EvaluatorScholarshipApplicationService(
+        IScholarshipWaitlistService waitlist,
         IEvaluatorScholarshipApplicationRepository applicationRepository,
         IApplicantDocumentRepository documentRepository,
         IApplicationStatusHistoryRepository statusHistoryRepository,
@@ -23,6 +26,7 @@ public class EvaluatorScholarshipApplicationService : IEvaluatorScholarshipAppli
         IScholarshipApplicationRepository scholarshipApplicationRepository,
         ILogger<EvaluatorScholarshipApplicationService> logger)
     {
+        _waitlist = waitlist;
         _applicationRepository = applicationRepository;
         _documentRepository = documentRepository;
         _statusHistoryRepository = statusHistoryRepository;
@@ -166,6 +170,7 @@ public class EvaluatorScholarshipApplicationService : IEvaluatorScholarshipAppli
         if (request.Decision == "Rejected")
         {
             await _scholarshipApplicationRepository.ReleaseSlotByApplicationIdAsync(applicationId, cancellationToken);
+            await _waitlist.FillFreeSlotsAsync(decidedByUserId, cancellationToken);
         }
 
         _logger.LogInformation(

@@ -21,4 +21,8 @@ public class UpdateMyProfileRequest
     /// <summary>Required only when the email is being changed: the current password proves it's the account's owner at the keyboard.</summary>
     [StringLength(100)]
     public string? CurrentPassword { get; set; }
+
+    /// <summary>The code sent to the new address; needed only when the email changes.</summary>
+    [StringLength(10)]
+    public string? EmailCode { get; set; }
 }

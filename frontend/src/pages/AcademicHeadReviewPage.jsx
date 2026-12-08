@@ -121,7 +121,7 @@ export default function AcademicHeadReviewPage() {
             <Card className="ah-dossier">
               <div className="ah-dossier-section">
                 <h2>Application Form</h2>
-                <ScholarshipFormSummary form={application.form} />
+                <ScholarshipFormSummary form={application.form} gradeAverage={application.gradeAverage} />
               </div>
 
               <div className="ah-dossier-section">

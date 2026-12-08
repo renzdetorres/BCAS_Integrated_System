@@ -26,12 +26,19 @@ public static class ControllerBaseExtensions
     /// at sign-in and again after a password change, when the old token stops working and the person who just
     /// changed it needs a fresh one.
     /// </summary>
-    public static void SetAuthCookie(this ControllerBase controller, string token, DateTime expiresAtUtc)
+    public static void SetAuthCookie(this ControllerBase controller, string token, DateTime expiresAtUtc) =>
+        SetProtectedCookie(controller, AuthConstants.AuthCookieName, token, expiresAtUtc);
+
+    /// <summary>The "remember this device" cookie, protected the same way as the login cookie.</summary>
+    public static void SetDeviceCookie(this ControllerBase controller, string token, DateTime expiresAtUtc) =>
+        SetProtectedCookie(controller, AuthConstants.DeviceCookieName, token, expiresAtUtc);
+
+    private static void SetProtectedCookie(ControllerBase controller, string name, string token, DateTime expiresAtUtc)
     {
         var http = controller.HttpContext;
         var (secure, sameSite) = http.RequestServices.GetRequiredService<IOptions<AuthCookieOptions>>().Value
             .Resolve(http.Request.IsHttps, http.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment());
-        http.Response.Cookies.Append(AuthConstants.AuthCookieName, token, new CookieOptions
+        http.Response.Cookies.Append(name, token, new CookieOptions
         {
             HttpOnly = true,
             Secure = secure,

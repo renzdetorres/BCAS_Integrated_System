@@ -8,7 +8,6 @@ import {
   listUsers,
   provisionStaff,
   setUserActiveStatus,
-  setUserSuperAdmin,
   updateUser,
 } from "../api/adminApi.js";
 import { ApiError } from "../api/apiClient.js";
@@ -19,9 +18,9 @@ import AppLayout from "../components/layout/AppLayout.jsx";
 import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
 import AccountsWorkspace from "../components/accounts/AccountsWorkspace.jsx";
 import Icon from "../components/ui/Icon.jsx";
+import Modal from "../components/ui/Modal.jsx";
 import PasswordChecklist from "../components/ui/PasswordChecklist.jsx";
 import { checkPassword } from "../utils/passwordStrength.js";
-import Modal from "../components/ui/Modal.jsx";
 import "./ManageUsersPage.css";
 
 function roleLabel(role) {
@@ -167,23 +166,23 @@ function AddStaffModal({ onClose, onCreated }) {
   );
 }
 
-function EditAccountModal({ user, isSelf, callerIsSuperAdmin, onClose, onSaved }) {
+function EditAccountModal({ user, isSelf, onClose, onSaved }) {
   const [form, setForm] = useState({
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
     role: user.role,
     department: user.department ?? "",
-    isSuperAdmin: user.isSuperAdmin,
   });
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  // Asked only when you change your own email: a code goes to the new address.
+  const [emailCode, setEmailCode] = useState("");
+  const [codeAsked, setCodeAsked] = useState(false);
 
   function setField(name, value) {
     setForm((prev) => ({ ...prev, [name]: value }));
   }
-
-  const showSuperAdmin = callerIsSuperAdmin && form.role === "Admin" && user.role === "Admin";
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -198,12 +197,9 @@ function EditAccountModal({ user, isSelf, callerIsSuperAdmin, onClose, onSaved }
     }
     setIsSaving(true);
     try {
-      let updated = await updateUser(user.userId, form);
-      if (showSuperAdmin && form.isSuperAdmin !== user.isSuperAdmin) {
-        updated = await setUserSuperAdmin(user.userId, form.isSuperAdmin);
-      }
-      onSaved(updated);
+      onSaved(await updateUser(user.userId, { ...form, emailCode: emailCode.trim() }));
     } catch (error) {
+      if (error instanceof ApiError && error.status === 428) setCodeAsked(true);
       setErrorMessage(error instanceof ApiError ? error.message : "Failed to update the account.");
     } finally {
       setIsSaving(false);
@@ -260,6 +256,14 @@ function EditAccountModal({ user, isSelf, callerIsSuperAdmin, onClose, onSaved }
           </label>
           <input placeholder="Enter your email address" id="edit-email" type="email" className="ui-input" value={form.email} onChange={(e) => setField("email", e.target.value)} />
         </div>
+        {codeAsked && (
+          <div className="ui-field">
+            <label className="ui-label" htmlFor="edit-email-code">
+              Code sent to the new email
+            </label>
+            <input id="edit-email-code" className="ui-input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))} />
+          </div>
+        )}
         <div className="ui-field-row">
           <div className="ui-field">
             <label className="ui-label" htmlFor="edit-role">
@@ -304,19 +308,6 @@ function EditAccountModal({ user, isSelf, callerIsSuperAdmin, onClose, onSaved }
             </div>
           ) : null}
         </div>
-        {showSuperAdmin ? (
-          <label className="account-super-admin">
-            <input
-              type="checkbox"
-              checked={form.isSuperAdmin}
-              onChange={(e) => setField("isSuperAdmin", e.target.checked)}
-            />
-            <span>
-              Full controls
-              <small>Can force-edit scholarships during a semester, manage semesters, set what each role can access, and give other Admins full controls.</small>
-            </span>
-          </label>
-        ) : null}
       </form>
     </Modal>
   );
@@ -359,8 +350,6 @@ export default function ManageUsersPage() {
   useEffect(() => {
     if (searchParams.has("new")) setSearchParams({}, { replace: true });
   }, [searchParams, setSearchParams]);
-
-  const callerIsSuperAdmin = users.find((u) => u.userId === session.userId)?.isSuperAdmin ?? false;
 
   async function changeStatus(user, isActive) {
     setPendingUserId(user.userId);
@@ -431,7 +420,7 @@ export default function ManageUsersPage() {
         isLoading={isLoading}
         errorMessage={errorMessage}
         currentUserId={session.userId}
-        canDelete={callerIsSuperAdmin}
+        canDelete
         pendingUserId={pendingUserId}
         onEdit={setEditing}
         onDeactivate={setDeactivateTarget}
@@ -455,7 +444,6 @@ export default function ManageUsersPage() {
         <EditAccountModal
           user={editing}
           isSelf={editing.userId === session.userId}
-          callerIsSuperAdmin={callerIsSuperAdmin}
           onClose={() => setEditing(null)}
           onSaved={(updated) => {
             setUsers((prev) => prev.map((u) => (u.userId === updated.userId ? updated : u)));

@@ -62,4 +62,15 @@ public class AdmissionFormDetails
     /// <summary>The parent's or guardian's signature over printed name, typed.</summary>
     [StringLength(200)]
     public string? GuardianSignature { get; set; }
+
+    /// <summary>High School only: the curriculum applied for.</summary>
+    [StringLength(80)]
+    public string? Curriculum { get; set; }
+
+    /// <summary>The student's signature drawn on screen.</summary>
+    [SignatureImage]
+    public string? StudentSignatureImage { get; set; }
+
+    [SignatureImage]
+    public string? GuardianSignatureImage { get; set; }
 }

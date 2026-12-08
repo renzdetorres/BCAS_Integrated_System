@@ -11,7 +11,7 @@ namespace BCAS.Api.Tests;
 public class ScholarshipScreeningRequirementTests
 {
     private static EvaluatorScholarshipApplicationService Service(FakeApplications applications) =>
-        new(applications, new FakeDocuments(), null!, null!, null!, NullLogger<EvaluatorScholarshipApplicationService>.Instance);
+        new(null!, applications, new FakeDocuments(), null!, null!, null!, NullLogger<EvaluatorScholarshipApplicationService>.Instance);
 
     private static EvaluatorScholarshipApplicationDetail Detail(decimal grade, decimal? minimum) => new()
     {

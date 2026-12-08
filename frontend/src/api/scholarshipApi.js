@@ -43,3 +43,26 @@ export async function submitScholarshipApplication(payload) {
 
   return data;
 }
+
+// ---- Benefit table (scholarship types under each level) ------------------
+
+async function benefitRequest(path, method, body, fallback) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method,
+    credentials: "include",
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(resolveErrorMessage(response, data, fallback), response.status);
+  return data;
+}
+
+export const getBenefitTiers = () => benefitRequest("/api/scholarship-benefits", "GET", null, "Failed to load the benefit table.");
+
+/** Adds a type (tierId null) or changes one. Resolves with the whole table, as does delete. */
+export const saveBenefitTier = (tierId, tier) =>
+  benefitRequest(`/api/admin/scholarship-benefits${tierId ? `/${tierId}` : ""}`, tierId ? "PUT" : "POST", tier, "Failed to save the scholarship type.");
+
+export const deleteBenefitTier = (tierId) =>
+  benefitRequest(`/api/admin/scholarship-benefits/${tierId}`, "DELETE", null, "Failed to remove the scholarship type.");

@@ -64,6 +64,7 @@ public class ScholarshipApplicationService : IScholarshipApplicationService
         var details = new ScholarshipApplicationDetails
         {
             LevelApplied = request.LevelApplied,
+            LowestGrade = request.LevelApplied == "First Year College" ? request.LowestGrade : null,
             ApplicantFullName = request.ApplicantFullName!.Trim(),
             SchoolLastAttended = request.SchoolLastAttended!.Trim(),
             GuardianRole = request.GuardianRole,
@@ -73,6 +74,9 @@ public class ScholarshipApplicationService : IScholarshipApplicationService
             ConsentTerms = true,
             ConsentParticipation = true,
             ConsentCertification = true,
+            GradePeriod = request.LevelApplied == "First Year College" ? null : request.GradePeriod,
+            ApplicantSignatureImage = request.ApplicantSignatureImage,
+            GuardianSignatureImage = request.GuardianSignatureImage,
         };
 
         var application = await _applicationRepository.CreateAsync(

@@ -5,6 +5,8 @@
 export const SENIOR_HIGH_STRANDS = ["STEM", "ABM", "HUMSS", "GAS", "TVL"];
 export const TERMS = ["1st Term", "2nd Term", "3rd Term"];
 export const SEMESTERS = ["1st Semester", "2nd Semester", "Summer"];
+export const CURRICULA = ["Regular", "Science-Math"];
+export const QUARTERS = ["1st Quarter", "2nd Quarter", "3rd Quarter", "4th Quarter"];
 
 export const PRE_KINDER = "Pre-Kinder";
 export const KINDERGARTEN = "Kindergarten";
@@ -25,6 +27,7 @@ export const ACADEMIC_CATEGORIES = [
     blurb: "Grade 7 to Grade 10",
     yearLevelLabel: "Grade level",
     yearLevels: ["Grade 7", "Grade 8", "Grade 9", "Grade 10"],
+    curricula: CURRICULA,
     terms: TERMS,
     termLabel: "Academic path",
     hasStrand: false,

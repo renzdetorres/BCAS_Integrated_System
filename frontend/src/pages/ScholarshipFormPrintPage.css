@@ -292,3 +292,10 @@
     print-color-adjust: exact;
   }
 }
+
+.sform-sign-image {
+  display: block;
+  max-width: 220px;
+  height: auto;
+  margin-bottom: -8px;
+}

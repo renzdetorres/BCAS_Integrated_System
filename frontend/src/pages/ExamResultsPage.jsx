@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { getExamScoringRules, listExamResultQueue, recordExamResult, releaseExamResult } from "../api/admissionStepsApi.js";
+import {
+  correctExamResult,
+  getExamScoreHistory,
+  getExamScoringRules,
+  listExamResultQueue,
+  recordExamResult,
+  recordExamResultsBulk,
+  releaseExamResult,
+} from "../api/admissionStepsApi.js";
 import { ApiError } from "../api/apiClient.js";
 import { useSession } from "../context/SessionContext.jsx";
+import { SCHOLARSHIP_EXAM, decide, stateOf } from "../utils/examScoring.js";
 import { useToast } from "../context/ToastContext.jsx";
 import { formatCalendarDate, formatDateTime, formatTime } from "../utils/format.js";
 import AppLayout from "../components/layout/AppLayout.jsx";
@@ -12,7 +21,7 @@ import "./StaffPaymentsPage.css";
 import "./ExamResultsPage.css";
 
 const ENTRANCE = "Entrance Exam";
-const SCHOLARSHIP = "Scholarship Exam";
+const SCHOLARSHIP = SCHOLARSHIP_EXAM;
 const isScholarship = (row) => row.examType === SCHOLARSHIP;
 
 const RESULT_TONE = { Passed: "Approved", Failed: "Rejected", Retake: "Pending" };
@@ -41,29 +50,13 @@ function ExamTypeChip({ row }) {
   );
 }
 
-/**
- * Awaiting: took the exam, no score yet (the Evaluator records it).
- * Recorded: a score is in and waiting for Support Staff to release it; the applicant has not been told.
- * Otherwise the released result: Passed, Failed or Retake.
- */
-function stateOf(row) {
-  if (row.result && !row.releasedAt && row.applicationStatus === "ExamDone") return "Recorded";
-  if (row.applicationStatus === "ExamDone" && !row.result) return "Awaiting";
-  return row.result;
-}
-
-/** The same rule the server applies (ExamScoring.Decide), shown before the score is saved. The scholarship exam has no retakes. */
-function decide(score, attemptNumber, rules, scholarship) {
-  if (score >= rules.passingScore) return "Passed";
-  if (scholarship) return "Failed";
-  return attemptNumber - 1 < rules.maxRetakes ? "Retake" : "Failed";
-}
-
 function RecordModal({ row, rules, onClose, onSaved }) {
   const { showToast } = useToast();
   // Correcting a score that was recorded but not released yet starts from what is there.
   const [score, setScore] = useState(row.score == null ? "" : String(row.score));
   const [remarks, setRemarks] = useState(row.remarks ?? "");
+  // Encoding a score tells the applicant in the same step, unless it is held back to be checked first.
+  const [releaseNow, setReleaseNow] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
 
@@ -81,9 +74,13 @@ function RecordModal({ row, rules, onClose, onSaved }) {
     setIsSaving(true);
     setErrorMessage(null);
     try {
-      const saved = await recordExamResult(row.applicationId, { score, remarks: remarks.trim() }, row.examType);
-      showToast(`Score recorded (${saved.result}). Support Staff can now release it to the applicant.`);
-      await onSaved("Recorded");
+      const saved = await recordExamResult(row.applicationId, { score, remarks: remarks.trim(), releaseNow }, row.examType);
+      showToast(
+        releaseNow
+          ? `Score saved and released to ${row.applicantName}: ${saved.result}.`
+          : `Score saved (${saved.result}). It is held until you release it to the applicant.`
+      );
+      await onSaved(releaseNow ? saved.result : "Recorded");
       onClose();
     } catch (error) {
       setErrorMessage(error instanceof ApiError ? error.message : "Something went wrong. Please try again.");
@@ -105,7 +102,7 @@ function RecordModal({ row, rules, onClose, onSaved }) {
             Cancel
           </button>
           <button type="button" className="btn btn-primary" onClick={handleSave} disabled={isSaving || !valid}>
-            {isSaving ? "Saving..." : "Record result"}
+            {isSaving ? "Saving..." : releaseNow ? "Save and release" : "Save for review"}
           </button>
         </>
       }
@@ -142,6 +139,302 @@ function RecordModal({ row, rules, onClose, onSaved }) {
         <label htmlFor="remarks">Remarks (optional, the applicant can see these)</label>
         <textarea id="remarks" rows={3} maxLength={500} value={remarks} onChange={(e) => setRemarks(e.target.value)} />
       </div>
+      <label className="form-check">
+        <input type="checkbox" checked={releaseNow} onChange={(e) => setReleaseNow(e.target.checked)} />
+        Release to the applicant right away
+      </label>
+      {!releaseNow && <p className="form-note">The score is held, and you can still edit it, until you release it.</p>}
+    </Modal>
+  );
+}
+
+const CHANGE_LABEL = {
+  Recorded: "Score recorded",
+  Corrected: "Score edited before release",
+  Released: "Released to the applicant",
+  CorrectedAfterRelease: "Corrected after release",
+};
+
+/** Who recorded, edited, released or corrected this applicant's score, newest first. */
+function ScoreHistory({ row, refreshKey }) {
+  const [changes, setChanges] = useState(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setChanges(null);
+    setFailed(false);
+    getExamScoreHistory(row.applicationId, row.examType)
+      .then((data) => !cancelled && setChanges(data))
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [row.applicationId, row.examType, refreshKey]);
+
+  if (failed) return <p className="form-note">The score history could not be loaded.</p>;
+  if (!changes) return <p className="form-note">Loading the score history...</p>;
+  if (changes.length === 0) return <p className="form-note">No history was kept for this score (it was recorded before history existed).</p>;
+
+  return (
+    <ol className="score-history">
+      {changes.map((change, index) => (
+        <li key={index}>
+          <strong>{CHANGE_LABEL[change.action] ?? change.action}</strong>
+          {change.newScore != null && change.action !== "Released" ? (
+            <span>
+              {" "}
+              {change.oldScore != null && change.oldScore !== change.newScore ? `${change.oldScore} to ${change.newScore}` : change.newScore}
+              {change.newResult ? ` (${change.newResult})` : ""}
+            </span>
+          ) : null}
+          <span className="ui-cell-muted">
+            {" "}
+            by {change.changedBy}, {formatDateTime(change.changedAt)}
+          </span>
+          {change.reason ? <div className="ui-cell-muted">Reason: {change.reason}</div> : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** Fixes a typing mistake in a score that was already released. The result must stay the same. */
+function CorrectModal({ row, rules, onClose, onCorrected }) {
+  const { showToast } = useToast();
+  const [score, setScore] = useState(row.score == null ? "" : String(row.score));
+  const [reason, setReason] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(null);
+
+  const entered = score === "" ? null : Number(score);
+  const valid = entered !== null && Number.isFinite(entered) && entered >= 0 && entered <= rules.totalItems && reason.trim().length >= 5;
+  const outcome = entered !== null && Number.isFinite(entered) ? decide(entered, row.attempts, rules, isScholarship(row)) : null;
+  const changesResult = outcome !== null && outcome !== row.result;
+
+  async function handleSave() {
+    setIsSaving(true);
+    setErrorMessage(null);
+    try {
+      await correctExamResult(row.applicationId, { score, reason: reason.trim() }, row.examType);
+      showToast(`Score corrected. ${row.applicantName} has been notified.`);
+      await onCorrected();
+      onClose();
+    } catch (error) {
+      setErrorMessage(error instanceof ApiError ? error.message : "Something went wrong. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      busy={isSaving}
+      title="Correct a released score"
+      subtitle={`${row.applicantName} · ${row.courseAppliedFor} · ${isScholarship(row) ? "Scholarship exam" : "Entrance exam"}`}
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSaving}>
+            Cancel
+          </button>
+          <button type="button" className="btn btn-primary" onClick={handleSave} disabled={isSaving || !valid || changesResult}>
+            {isSaving ? "Saving..." : "Correct score"}
+          </button>
+        </>
+      }
+    >
+      {errorMessage && (
+        <p className="form-error" role="alert">
+          {errorMessage}
+        </p>
+      )}
+      <p className="form-note">
+        Released score: <strong>{row.score}</strong> ({row.result}). The applicant has already seen it and their application has moved on, so a
+        correction must keep the result {row.result}. The applicant is notified of the change.
+      </p>
+      <div className="form-grid">
+        <div className="form-row">
+          <label htmlFor="correct-score">Corrected raw score (out of {rules.totalItems})</label>
+          <input
+            id="correct-score"
+            type="number"
+            min="0"
+            max={rules.totalItems}
+            step="0.01"
+            inputMode="decimal"
+            value={score}
+            onChange={(e) => setScore(e.target.value)}
+            data-autofocus
+          />
+        </div>
+      </div>
+      {changesResult && (
+        <p className="form-error" role="alert">
+          A score of {entered} would be {outcome}, not {row.result}. Only a correction that keeps the same result can be made here.
+        </p>
+      )}
+      <div className="form-row">
+        <label htmlFor="correct-reason">Reason for the correction (kept in the score history)</label>
+        <textarea id="correct-reason" rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+      </div>
+    </Modal>
+  );
+}
+
+/**
+ * Bulk entry: one score box for every applicant still waiting for a score, or paste "email, score" lines (from a
+ * spreadsheet) to fill the boxes. Each row is saved on its own, and the rows that could not be saved say why.
+ */
+function BulkModal({ rows, rules, onClose, onSaved }) {
+  const { showToast } = useToast();
+  const waiting = rows.filter((row) => stateOf(row) === "Awaiting");
+  const [scores, setScores] = useState({});
+  const [pasted, setPasted] = useState("");
+  const [releaseNow, setReleaseNow] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState(null);
+  const [failures, setFailures] = useState({});
+
+  const keyOf = (row) => `${row.examType}:${row.applicationId}`;
+  const valid = (value) => value !== undefined && value !== "" && Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= rules.totalItems;
+  const filled = waiting.filter((row) => scores[keyOf(row)] !== undefined && scores[keyOf(row)] !== "");
+  const invalid = filled.filter((row) => !valid(scores[keyOf(row)]));
+
+  function applyPasted() {
+    const next = { ...scores };
+    let matched = 0;
+    for (const line of pasted.split(/\r?\n/)) {
+      const parts = line.split(/[,\t;]/).map((part) => part.trim());
+      if (parts.length < 2) continue;
+      const email = parts[0].toLowerCase();
+      const score = parts[parts.length - 1];
+      const row = waiting.find((r) => r.applicantEmail.toLowerCase() === email);
+      if (row && score !== "") {
+        next[keyOf(row)] = score;
+        matched += 1;
+      }
+    }
+    setScores(next);
+    setPasted("");
+    showToast(matched ? `${matched} score${matched === 1 ? "" : "s"} filled in. Check them, then save.` : "No pasted line matched an applicant who is waiting for a score.");
+  }
+
+  async function handleSave() {
+    setIsSaving(true);
+    setErrorMessage(null);
+    setFailures({});
+    try {
+      const outcomes = await recordExamResultsBulk(
+        filled.map((row) => ({ applicationId: row.applicationId, examType: row.examType, score: scores[keyOf(row)] })),
+        releaseNow
+      );
+      const failed = {};
+      outcomes.forEach((outcome, index) => {
+        if (!outcome.saved) failed[keyOf(filled[index])] = outcome.error;
+      });
+      const savedCount = outcomes.length - Object.keys(failed).length;
+      if (savedCount) showToast(`${savedCount} score${savedCount === 1 ? "" : "s"} saved${releaseNow ? " and released" : ""}.`);
+      await onSaved();
+      if (Object.keys(failed).length === 0) {
+        onClose();
+      } else {
+        setFailures(failed);
+        // Keep only the rows that failed so they can be fixed and sent again.
+        setScores((current) => Object.fromEntries(Object.entries(current).filter(([key]) => failed[key])));
+        setErrorMessage(`${Object.keys(failed).length} row${Object.keys(failed).length === 1 ? "" : "s"} could not be saved. The reason is shown on each row.`);
+      }
+    } catch (error) {
+      setErrorMessage(error instanceof ApiError ? error.message : "Something went wrong. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      busy={isSaving}
+      title="Bulk score entry"
+      subtitle={`${waiting.length} applicant${waiting.length === 1 ? "" : "s"} waiting for a score · passing score ${rules.passingScore} of ${rules.totalItems}`}
+      footer={
+        <>
+          <button type="button" className="btn btn-secondary" onClick={onClose} disabled={isSaving}>
+            Cancel
+          </button>
+          <button type="button" className="btn btn-primary" onClick={handleSave} disabled={isSaving || filled.length === 0 || invalid.length > 0}>
+            {isSaving ? "Saving..." : `${releaseNow ? "Save and release" : "Save for review"} (${filled.length})`}
+          </button>
+        </>
+      }
+    >
+      {errorMessage && (
+        <p className="form-error" role="alert">
+          {errorMessage}
+        </p>
+      )}
+      {waiting.length === 0 ? (
+        <p className="form-note">Nobody is waiting for a score right now.</p>
+      ) : (
+        <>
+          <div className="form-row">
+            <label htmlFor="bulk-paste">Paste scores from a spreadsheet (one "email, score" per line)</label>
+            <textarea id="bulk-paste" rows={3} value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="juan@example.com, 82" />
+            <button type="button" className="btn btn-secondary" onClick={applyPasted} disabled={!pasted.trim()}>
+              Fill in the boxes
+            </button>
+          </div>
+          <table className="bulk-score-table">
+            <thead>
+              <tr>
+                <th scope="col">Applicant</th>
+                <th scope="col">Exam</th>
+                <th scope="col">Score (0 to {rules.totalItems})</th>
+              </tr>
+            </thead>
+            <tbody>
+              {waiting.map((row) => {
+                const key = keyOf(row);
+                const value = scores[key] ?? "";
+                const bad = value !== "" && !valid(value);
+                return (
+                  <tr key={key}>
+                    <td>
+                      <PersonCell name={row.applicantName} detail={row.applicantEmail} />
+                      {failures[key] ? <div className="form-error">{failures[key]}</div> : null}
+                    </td>
+                    <td>
+                      <ExamTypeChip row={row} />
+                    </td>
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        max={rules.totalItems}
+                        step="0.01"
+                        inputMode="decimal"
+                        value={value}
+                        aria-label={`Score for ${row.applicantName}`}
+                        aria-invalid={bad}
+                        onChange={(e) => setScores({ ...scores, [key]: e.target.value })}
+                      />
+                      {value !== "" && !bad ? (
+                        <span className="ui-cell-muted"> {decide(Number(value), row.attempts + 1, rules, isScholarship(row))}</span>
+                      ) : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <label className="form-check">
+            <input type="checkbox" checked={releaseNow} onChange={(e) => setReleaseNow(e.target.checked)} />
+            Release to the applicants right away
+          </label>
+        </>
+      )}
     </Modal>
   );
 }
@@ -220,9 +513,26 @@ function ReleaseModal({ row, rules, onClose, onReleased }) {
   );
 }
 
-function DetailModal({ row, onClose }) {
+function DetailModal({ row, onClose, onCorrect }) {
   return (
-    <Modal open onClose={onClose} title="Exam result" subtitle={`${row.applicantName} · ${row.applicantEmail}`} footer={<button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>}>
+    <Modal
+      open
+      onClose={onClose}
+      title="Exam result"
+      subtitle={`${row.applicantName} · ${row.applicantEmail}`}
+      footer={
+        <>
+          {onCorrect ? (
+            <button type="button" className="btn btn-secondary" onClick={onCorrect}>
+              Correct score
+            </button>
+          ) : null}
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
+            Close
+          </button>
+        </>
+      }
+    >
       <DetailList
         items={[
           { label: "Exam", value: isScholarship(row) ? "Scholarship exam" : "Entrance exam" },
@@ -235,20 +545,22 @@ function DetailModal({ row, onClose }) {
           { label: "Remarks", value: row.remarks, wide: true },
         ]}
       />
+      <h3 className="score-history-title">Score history</h3>
+      <ScoreHistory row={row} />
     </Modal>
   );
 }
 
 export default function ExamResultsPage() {
   const { session } = useSession();
-  // The Evaluator records the score; Support Staff release it to the applicant. The Admin can do both.
-  const canRecord = ["Admin", "Evaluator"].includes(session.role);
-  const canRelease = ["Admin", "SupportStaff"].includes(session.role);
+  // Support Staff (and the Admin) encode a score and release it; the Evaluator can only view the results.
+  const canRecord = ["Admin", "SupportStaff"].includes(session.role);
+  const canRelease = canRecord;
   const [rows, setRows] = useState([]);
   const [rules, setRules] = useState(null);
   const [appliedFilter, setAppliedFilter] = useState("");
   const [examFilter, setExamFilter] = useState("");
-  const [filter, setFilter] = useState(session.role === "SupportStaff" ? "Recorded" : "Awaiting");
+  const [filter, setFilter] = useState("Awaiting");
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState(null);
   const [active, setActive] = useState(null);
@@ -343,7 +655,7 @@ export default function ExamResultsPage() {
           return canRecord && rules ? (
             <RowAction label="Record result" icon="pencil" onClick={() => setActive({ mode: "record", row })} ariaLabel={`Record ${row.applicantName}'s exam score`} />
           ) : (
-            <span className="ui-cell-muted">Waiting for the Evaluator</span>
+            <span className="ui-cell-muted">Waiting for Support Staff</span>
           );
         }
         if (state === "Recorded") {
@@ -369,11 +681,16 @@ export default function ExamResultsPage() {
       <DataTable
         title="Exam Results"
         subtitle={
-          session.role === "SupportStaff"
-            ? "Scores the Evaluator has recorded, for the entrance and the scholarship exam. Release a result to tell the applicant: a pass moves them on, a retake sends an entrance applicant back to choose a new schedule."
-            : session.role === "Evaluator"
-              ? "Applicants who took the entrance or scholarship exam. Record each raw score and the result follows. Support Staff then release it to the applicant."
-              : "Record each raw score, then release the result to the applicant. An entrance exam pass moves them to the interview and a retake sends them back to choose a new schedule; a scholarship exam pass qualifies them for the interview and essay."
+          canRecord
+            ? "Enter each applicant's raw score, one at a time or in bulk, and the result follows. Saving releases it to the applicant unless you hold it for review. An entrance exam pass moves them to the interview, a retake sends them back to choose a new schedule, and a scholarship exam pass qualifies them for the interview and essay."
+            : "Who has taken the entrance or scholarship exam, and how it went. Support Staff encode the scores; this page is view-only for your role."
+        }
+        actions={
+          canRecord && rules ? (
+            <button type="button" className="btn btn-secondary" onClick={() => setActive({ mode: "bulk" })}>
+              Bulk score entry
+            </button>
+          ) : null
         }
         columns={columns}
         rows={shown}
@@ -426,7 +743,17 @@ export default function ExamResultsPage() {
 
       {active?.mode === "record" && rules && <RecordModal row={active.row} rules={rules} onClose={() => setActive(null)} onSaved={loadAndShow} />}
       {active?.mode === "release" && rules && <ReleaseModal row={active.row} rules={rules} onClose={() => setActive(null)} onReleased={loadAndShow} />}
-      {active?.mode === "view" && <DetailModal row={active.row} onClose={() => setActive(null)} />}
+      {active?.mode === "bulk" && rules && <BulkModal rows={rows} rules={rules} onClose={() => setActive(null)} onSaved={load} />}
+      {active?.mode === "correct" && rules && (
+        <CorrectModal row={active.row} rules={rules} onClose={() => setActive(null)} onCorrected={load} />
+      )}
+      {active?.mode === "view" && (
+        <DetailModal
+          row={active.row}
+          onClose={() => setActive(null)}
+          onCorrect={canRecord && rules && active.row.releasedAt ? () => setActive({ mode: "correct", row: active.row }) : null}
+        />
+      )}
     </AppLayout>
   );
 }

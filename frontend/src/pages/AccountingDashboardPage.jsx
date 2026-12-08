@@ -1,3 +1,4 @@
+import RoleHighlights from "../components/RoleHighlights.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getAccountingDashboard } from "../api/accountingDashboardApi.js";
@@ -178,6 +179,7 @@ export default function AccountingDashboardPage() {
           </aside>
         </div>
       )}
+      <RoleHighlights />
     </AppLayout>
   );
 }

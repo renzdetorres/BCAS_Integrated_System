@@ -1,4 +1,4 @@
-import { ACADEMIC_CATEGORIES, SEMESTERS, SENIOR_HIGH_STRANDS, TERMS } from "./academicStructure.js";
+import { ACADEMIC_CATEGORIES, CURRICULA, QUARTERS, SEMESTERS, SENIOR_HIGH_STRANDS, TERMS } from "./academicStructure.js";
 import { DEPARTMENT_PROGRAMS } from "./departments.js";
 import { API_BASE_URL } from "../api/apiClient.js";
 
@@ -19,6 +19,8 @@ export function applyAcademicCatalog(catalog) {
   replaceInPlace(SENIOR_HIGH_STRANDS, catalog.strands);
   replaceInPlace(TERMS, catalog.terms);
   replaceInPlace(SEMESTERS, catalog.semesters);
+  replaceInPlace(CURRICULA, catalog.curricula);
+  replaceInPlace(QUARTERS, catalog.quarters);
 
   for (const category of ACADEMIC_CATEGORIES) {
     replaceInPlace(category.yearLevels, catalog.yearLevels?.[category.value]);

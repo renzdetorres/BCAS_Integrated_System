@@ -1,3 +1,4 @@
+using BCAS.Api.Data;
 using BCAS.Api.Exceptions;
 using BCAS.Api.Models;
 using BCAS.Api.Services;
@@ -171,5 +172,24 @@ public class AdminReportsController : ControllerBase
     {
         var funnel = await _reportsService.GetApplicationFunnelAsync(program, cancellationToken: cancellationToken);
         return Ok(funnel);
+    }
+
+    /// <summary>Admission and scholarship figures for each school year, for comparing them.</summary>
+    [HttpGet("yearly")]
+    public async Task<ActionResult<IReadOnlyList<YearComparisonRow>>> GetByYear(
+        [FromServices] IReportSummaryRepository reports, CancellationToken cancellationToken) =>
+        Ok(await reports.GetByYearAsync(cancellationToken));
+
+    [HttpGet("schedule")]
+    public async Task<ActionResult<ReportScheduleResponse>> GetSchedule(
+        [FromServices] IReportSummaryRepository reports, CancellationToken cancellationToken) =>
+        Ok(await reports.GetScheduleAsync(cancellationToken));
+
+    [HttpPut("schedule")]
+    public async Task<ActionResult<ReportScheduleResponse>> SetSchedule(
+        [FromBody] SetReportScheduleRequest request, [FromServices] IReportSummaryRepository reports, CancellationToken cancellationToken)
+    {
+        await reports.SetScheduleAsync(request.Frequency!, cancellationToken);
+        return Ok(await reports.GetScheduleAsync(cancellationToken));
     }
 }

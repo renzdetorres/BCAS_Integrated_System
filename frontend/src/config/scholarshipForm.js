@@ -47,34 +47,6 @@ export const GRADE_CERTIFICATION_NOTE =
 export const GRANTS_NOTE =
   "In line with the retention qualifications, the privileges or grants awarded to scholars are subject to adjustment - whether increased, decreased, or terminated - depending on the general average achieved. This evaluation occurs after each semester for college and Senior High School academic scholars, and after each school year for Junior High School academic scholars.";
 
-export const GRANTS = {
-  "Grade 7": {
-    caption: "For Incoming Grade 7 and Grade 11 Students",
-    columns: ["Academic scholarship type", "Privileges / grants", "General average (GA) retention qualifications"],
-    rows: [
-      ["Diamond", "100% off tuition & miscellaneous fees; free books", "98-100%"],
-      ["Gold", "100% off tuition fee", "97%"],
-      ["Silver", "50% off tuition fee", "96%"],
-      ["Bronze", "25% off tuition fee", "95%"],
-      ["JRC Grant", "20% off tuition fee", "94%"],
-      ["RMC Grant", "15% off tuition fee", "93%"],
-    ],
-  },
-  "First Year College": {
-    caption: "For Incoming First Year College Students",
-    columns: ["Academic scholarship type", "Privileges / grants", "First semester general average and other retention qualifications"],
-    rows: [
-      ["Diamond", "100% off tuition fee and other fees", "At least 95% (1.25) semester average and lowest grade of 89% (1.75) of full semester unit load; no discipline case (until graduation while maintained)"],
-      ["Gold", "100% off tuition fee", "94% (1.50) semester average and lowest grade of 86% (2.00) of full semester unit load; no discipline case (until graduation while maintained)"],
-      ["Silver", "50% off tuition fee", "93% (1.50) semester average and lowest grade of 83% (2.25) of full semester unit load; no discipline case (until graduation while maintained)"],
-      ["Bronze", "25% off tuition fee", "92% (1.50) semester average and lowest grade of 80% (2.50) of full semester unit load; no discipline case (until graduation while maintained)"],
-    ],
-    footnote:
-      "Failure to maintain the grade retention requirement but without a failing grade may still enjoy the discount on tuition fee where qualified.",
-  },
-};
-GRANTS["Grade 11"] = GRANTS["Grade 7"];
-
 export const DOCUMENTARY_REQUIREMENTS = [
   "Duly signed digital copy of the original or certified true copy of the report card (SF 9)",
   "Duly signed and accomplished scholarship application form",

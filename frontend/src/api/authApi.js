@@ -85,6 +85,34 @@ export async function resetPassword({ token, newPassword }) {
   }
 }
 
+/** The second sign-in step: the emailed code. Resolves with the signed-in user. */
+export async function verifySignInCode(challengeId, code, rememberDevice = false) {
+  const response = await fetch(`${API_BASE_URL}/api/auth/login/verify`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    body: JSON.stringify({ challengeId, code, rememberDevice }),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(extractErrorMessage(data) ?? "The code was not accepted.", response.status);
+  return data;
+}
+
+async function twoStepRequest(method, body) {
+  const response = await fetch(`${API_BASE_URL}/api/auth/two-step`, {
+    method,
+    credentials: "include",
+    headers: body ? { "Content-Type": "application/json" } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(extractErrorMessage(data) ?? "Two-step sign-in could not be changed.", response.status);
+  return data;
+}
+
+export const getTwoStep = () => twoStepRequest("GET");
+export const setTwoStep = (enabled, currentPassword) => twoStepRequest("PUT", { enabled, currentPassword });
+
 export async function logoutUser() {
   const response = await fetch(`${API_BASE_URL}/api/auth/logout`, {
     method: "POST",

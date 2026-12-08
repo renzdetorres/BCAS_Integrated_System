@@ -110,10 +110,10 @@ function AddSemesterModal({ open, onClose, onCreated }) {
   );
 }
 
-/** The school calendar the scholarship lock reads. Everyone sees it; only a Super Admin changes it. */
+/** The school calendar the scholarship lock reads. Only an Admin reaches it, and any Admin can change it. */
 export default function SemestersPanel() {
   const { showToast } = useToast();
-  const [overview, setOverview] = useState({ semesters: [], ongoing: null, callerIsSuperAdmin: false });
+  const [overview, setOverview] = useState({ semesters: [], ongoing: null });
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState(null);
   const [isAdding, setIsAdding] = useState(false);
@@ -150,8 +150,6 @@ export default function SemestersPanel() {
     }
   }
 
-  const canManage = overview.callerIsSuperAdmin;
-
   const columns = [
     { key: "name", header: "Semester", sortable: true },
     {
@@ -173,20 +171,16 @@ export default function SemestersPanel() {
       render: (row) =>
         row.isOngoing ? <StatusBadge status="Pending" label="Locked now" /> : <span className="ui-cell-muted">Editable</span>,
     },
-    ...(canManage
-      ? [
-          {
-            key: "action",
-            header: "Action",
-            align: "right",
-            render: (row) => (
-              <button type="button" className="btn btn-danger btn-sm" onClick={() => setRemoveTarget(row)}>
-                Remove
-              </button>
-            ),
-          },
-        ]
-      : []),
+    {
+      key: "action",
+      header: "Action",
+      align: "right",
+      render: (row) => (
+        <button type="button" className="btn btn-danger btn-sm" onClick={() => setRemoveTarget(row)}>
+          Remove
+        </button>
+      ),
+    },
   ];
 
   return (
@@ -194,18 +188,12 @@ export default function SemestersPanel() {
       <DataTable
         title="Semesters"
         titleAs="h2"
-        subtitle={
-          canManage
-            ? "Scholarships are locked while a semester is in progress. As an Admin with full controls you manage these dates."
-            : "Scholarships are locked while a semester is in progress. Only an Admin with full controls can change these dates."
-        }
+        subtitle="Scholarships are locked while a semester is in progress. You manage these dates."
         actions={
-          canManage ? (
-            <button type="button" className="btn btn-primary" onClick={() => setIsAdding(true)}>
-              <Icon name="plus" size={16} />
-              Add semester
-            </button>
-          ) : null
+          <button type="button" className="btn btn-primary" onClick={() => setIsAdding(true)}>
+            <Icon name="plus" size={16} />
+            Add semester
+          </button>
         }
         columns={columns}
         rows={overview.semesters}

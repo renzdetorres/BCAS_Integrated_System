@@ -9,13 +9,13 @@ namespace BCAS.Api.Services;
 public class StaffProvisioningService : IStaffProvisioningService
 {
     private readonly IUserRepository _userRepository;
-    private readonly ISuperAdminGuard _superAdminGuard;
+    private readonly IAdminGuard _adminGuard;
     private readonly ILogger<StaffProvisioningService> _logger;
 
-    public StaffProvisioningService(IUserRepository userRepository, ISuperAdminGuard superAdminGuard, ILogger<StaffProvisioningService> logger)
+    public StaffProvisioningService(IUserRepository userRepository, IAdminGuard adminGuard, ILogger<StaffProvisioningService> logger)
     {
         _userRepository = userRepository;
-        _superAdminGuard = superAdminGuard;
+        _adminGuard = adminGuard;
         _logger = logger;
     }
 
@@ -26,10 +26,10 @@ public class StaffProvisioningService : IStaffProvisioningService
             throw new InvalidRoleException(request.Role);
         }
 
-        // Creating an Admin account hands out Admin access, so it takes full Admin controls.
+        // Creating an Admin account hands out Admin access, so only an active Admin may do it.
         if (request.Role == "Admin")
         {
-            await _superAdminGuard.EnsureAsync(callerUserId, "create an Admin account", cancellationToken);
+            await _adminGuard.EnsureAsync(callerUserId, "create an Admin account", cancellationToken);
         }
 
         var normalizedEmail = request.Email.Trim().ToLowerInvariant();

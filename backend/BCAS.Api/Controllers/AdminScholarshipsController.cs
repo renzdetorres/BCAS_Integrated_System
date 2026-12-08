@@ -47,7 +47,7 @@ public class AdminScholarshipsController : ControllerBase
     /// Admin-only: updates a scholarship's name, type, total slots, and
     /// minimum grade average. Total slots can't be set below the number of
     /// slots already occupied by accepted applications. Locked during an
-    /// ongoing semester (409); a Super Admin can pass force=true to override.
+    /// ongoing semester (409); an Admin can pass force=true to override.
     /// </summary>
     [HttpPut("{scholarshipId:int}")]
     [ProducesResponseType(typeof(AdminScholarshipResponse), StatusCodes.Status200OK)]
@@ -78,11 +78,11 @@ public class AdminScholarshipsController : ControllerBase
                 Status = StatusCodes.Status409Conflict,
             });
         }
-        catch (SuperAdminRequiredException ex)
+        catch (AdminRequiredException ex)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
-                Title = "Full Admin controls required",
+                Title = "Admin access required",
                 Detail = ex.Message,
                 Status = StatusCodes.Status403Forbidden,
             });
@@ -146,11 +146,11 @@ public class AdminScholarshipsController : ControllerBase
                 Status = StatusCodes.Status409Conflict,
             });
         }
-        catch (SuperAdminRequiredException ex)
+        catch (AdminRequiredException ex)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
-                Title = "Full Admin controls required",
+                Title = "Admin access required",
                 Detail = ex.Message,
                 Status = StatusCodes.Status403Forbidden,
             });

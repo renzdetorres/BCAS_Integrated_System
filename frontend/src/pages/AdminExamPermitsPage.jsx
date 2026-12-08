@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { listExamPermits, releaseExamPermit, verifyExamPermit } from "../api/adminExamPermitsApi.js";
+import QrScanner from "../components/QrScanner.jsx";
+import { parsePermitQr } from "../utils/permitQr.js";
 import { ApiError } from "../api/apiClient.js";
 import { useToast } from "../context/ToastContext.jsx";
 import AppLayout from "../components/layout/AppLayout.jsx";
@@ -111,17 +113,41 @@ function VerifyModal({ onClose }) {
   const [errorMessage, setErrorMessage] = useState(null);
   const photo = useProtectedImage(result?.authentic ? `/api/admin/exam-permits/${result.userId}/photo` : null);
 
-  async function handleCheck(event) {
+  const [scanning, setScanning] = useState(false);
+
+  // From the camera, or typed into the first box by a handheld scanner.
+  function applyScan(text) {
+    const read = parsePermitQr(text);
+    setScanning(false);
+    if (!read) {
+      setResult(null);
+      setErrorMessage("That is not a BCAS exam permit QR code.");
+      return;
+    }
+    setPermitNumber(read.permitNumber);
+    setCode(read.code);
+    check(read.permitNumber, read.code);
+  }
+
+  function handleCheck(event) {
     event.preventDefault();
+    if (parsePermitQr(permitNumber)) {
+      applyScan(permitNumber);
+      return;
+    }
     if (!permitNumber.trim() || !code.trim()) {
       setErrorMessage("Enter the permit number and the verification code printed on it.");
       return;
     }
+    check(permitNumber.trim(), code.trim());
+  }
+
+  async function check(number, verificationCode) {
     setIsChecking(true);
     setErrorMessage(null);
     setResult(null);
     try {
-      setResult(await verifyExamPermit(permitNumber.trim(), code.trim()));
+      setResult(await verifyExamPermit(number, verificationCode));
     } catch (error) {
       setErrorMessage(error instanceof ApiError ? error.message : "Something went wrong. Please try again.");
     } finally {
@@ -147,6 +173,10 @@ function VerifyModal({ onClose }) {
         </>
       }
     >
+      <button type="button" className="btn btn-secondary" onClick={() => setScanning((open) => !open)} aria-expanded={scanning}>
+        {scanning ? "Close scanner" : "Scan QR code"}
+      </button>
+      {scanning && <QrScanner onRead={applyScan} />}
       <form id="verify-permit-form" onSubmit={handleCheck} noValidate>
         <div className="form-grid">
           <div className="form-row">
@@ -295,11 +325,11 @@ export default function AdminExamPermitsPage() {
     },
     {
       key: "permitCount",
-      header: "Number of Permits",
-      accessor: (row) => (row.isReleased ? 1 : 0),
+      header: "Permits issued",
+      accessor: (row) => row.permitsIssued,
       sortable: true,
       searchable: false,
-      render: (row) => (row.isReleased ? 1 : 0),
+      render: (row) => row.permitsIssued,
     },
     {
       key: "action",

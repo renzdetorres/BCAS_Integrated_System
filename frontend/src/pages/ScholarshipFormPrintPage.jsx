@@ -180,6 +180,7 @@ export default function ScholarshipFormPrintPage() {
             <h2>Signatures</h2>
             <div className="sform-sign-grid">
               <div>
+                {form.applicantSignatureImage && <img className="sform-sign-image" src={form.applicantSignatureImage} alt="Applicant's signature" />}
                 <span className="sform-line" />
                 <p className="sform-sign-label sform-sign-label-main">Signature over printed name of the scholarship applicant</p>
                 <p className="sform-sign-name">{form.applicantFullName || ""}</p>
@@ -187,6 +188,7 @@ export default function ScholarshipFormPrintPage() {
                 <p className="sform-sign-label">Date signed</p>
               </div>
               <div>
+                {form.guardianSignatureImage && <img className="sform-sign-image" src={form.guardianSignatureImage} alt="Parent's or guardian's signature" />}
                 <span className="sform-line" />
                 <p className="sform-sign-label sform-sign-label-main">Signature over printed name of the parent / official guardian</p>
                 <p className="sform-sign-name">{form.guardianName || ""}</p>

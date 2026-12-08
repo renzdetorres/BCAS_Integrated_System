@@ -11,6 +11,7 @@ public class AdminExamPermitListItemResponse
     public TimeOnly ExamTime { get; set; }
     public bool DocumentsVerified { get; set; }
     public bool IsReleased { get; set; }
+    public int PermitsIssued { get; set; }
     public DateTime? ReleasedAt { get; set; }
     public string ExamType { get; set; } = "Entrance Exam";
     public decimal? ExamFee { get; set; }

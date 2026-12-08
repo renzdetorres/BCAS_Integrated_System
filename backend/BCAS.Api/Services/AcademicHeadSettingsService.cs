@@ -11,8 +11,12 @@ public class AcademicHeadSettingsService : IAcademicHeadSettingsService
     private readonly IAuthService _authService;
     private readonly ILogger<AcademicHeadSettingsService> _logger;
 
-    public AcademicHeadSettingsService(IUserRepository userRepository, IAuthService authService, ILogger<AcademicHeadSettingsService> logger)
+    private readonly IEmailChangeConfirmation _confirmation;
+
+    public AcademicHeadSettingsService(
+        IEmailChangeConfirmation confirmation, IUserRepository userRepository, IAuthService authService, ILogger<AcademicHeadSettingsService> logger)
     {
+        _confirmation = confirmation;
         _userRepository = userRepository;
         _authService = authService;
         _logger = logger;
@@ -35,6 +39,11 @@ public class AcademicHeadSettingsService : IAcademicHeadSettingsService
 
         // A changed email needs the current password (and tells the old address), so a stolen session can't hijack the account.
         var oldEmail = await _authService.AuthorizeEmailChangeAsync(userId, normalizedEmail, request.CurrentPassword, cancellationToken);
+        if (oldEmail is not null)
+        {
+            // Nothing is saved until the code sent to the new address comes back.
+            await _confirmation.RequireAsync(userId, normalizedEmail, request.EmailCode, cancellationToken);
+        }
 
         var user = await _userRepository.UpdateProfileAsync(
             userId,

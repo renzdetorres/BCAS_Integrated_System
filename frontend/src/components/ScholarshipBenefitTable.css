@@ -1,0 +1,39 @@
+.benefit-table-wrap {
+  overflow-x: auto;
+}
+
+.benefit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.benefit-table th,
+.benefit-table td {
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.12));
+  padding: 8px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.benefit-table th {
+  font-weight: 600;
+}
+
+.benefit-table tr[aria-current="true"] {
+  background: var(--color-primary-tint-strong);
+}
+
+.benefit-fit-tag {
+  display: block;
+  color: var(--color-primary-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.benefit-level-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}

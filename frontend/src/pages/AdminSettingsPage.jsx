@@ -1,3 +1,5 @@
+import SetupCheck from "../components/SetupCheck.jsx";
+import TwoStepSettings from "../components/ui/TwoStepSettings.jsx";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { listSystemSettings, setSystemSettingEnabled } from "../api/systemSettingsApi.js";
 import { ApiError } from "../api/apiClient.js";
@@ -129,6 +131,8 @@ export default function AdminSettingsPage() {
       <div id="settings-semesters">
         <SemestersPanel />
       </div>
+      <TwoStepSettings />
+      <SetupCheck />
     </AppLayout>
   );
 }

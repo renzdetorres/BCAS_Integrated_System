@@ -7,12 +7,12 @@ namespace BCAS.Api.Services;
 public class SemesterService : ISemesterService
 {
     private readonly ISemesterRepository _semesterRepository;
-    private readonly ISuperAdminGuard _superAdminGuard;
+    private readonly IAdminGuard _adminGuard;
 
-    public SemesterService(ISemesterRepository semesterRepository, ISuperAdminGuard superAdminGuard)
+    public SemesterService(ISemesterRepository semesterRepository, IAdminGuard adminGuard)
     {
         _semesterRepository = semesterRepository;
-        _superAdminGuard = superAdminGuard;
+        _adminGuard = adminGuard;
     }
 
     public async Task<SemesterOverviewResponse> GetOverviewAsync(Guid callerUserId, CancellationToken cancellationToken = default)
@@ -24,7 +24,6 @@ public class SemesterService : ISemesterService
         {
             Semesters = semesters,
             Ongoing = semesters.FirstOrDefault(s => s.IsOngoing),
-            CallerIsSuperAdmin = await _superAdminGuard.IsSuperAdminAsync(callerUserId, cancellationToken),
         };
     }
 
@@ -33,7 +32,7 @@ public class SemesterService : ISemesterService
 
     public async Task<SemesterResponse> CreateAsync(Guid callerUserId, CreateSemesterRequest request, CancellationToken cancellationToken = default)
     {
-        await _superAdminGuard.EnsureAsync(callerUserId, "manage semesters", cancellationToken);
+        await _adminGuard.EnsureAsync(callerUserId, "manage semesters", cancellationToken);
 
         var start = request.StartDate!.Value;
         var end = request.EndDate!.Value;
@@ -53,7 +52,7 @@ public class SemesterService : ISemesterService
 
     public async Task DeleteAsync(Guid callerUserId, int semesterId, CancellationToken cancellationToken = default)
     {
-        await _superAdminGuard.EnsureAsync(callerUserId, "manage semesters", cancellationToken);
+        await _adminGuard.EnsureAsync(callerUserId, "manage semesters", cancellationToken);
 
         if (!await _semesterRepository.DeleteAsync(semesterId, cancellationToken))
         {

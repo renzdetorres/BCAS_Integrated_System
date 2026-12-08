@@ -32,3 +32,17 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+.scholarship-slots-scroll {
+  overflow-x: auto;
+}
+
+.scholarship-level-limit {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.scholarship-level-limit input {
+  width: 7rem;
+}

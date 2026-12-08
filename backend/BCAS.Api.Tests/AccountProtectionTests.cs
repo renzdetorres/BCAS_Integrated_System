@@ -117,37 +117,40 @@ public class AccountProtectionTests
         Assert.Equal(new[] { "maria@example.com" }, fixture.EmailsTo);
     }
 
-    // ---------------------------------------------------------------- only a Super Admin touches Admin accounts
+    // ---------------------------------------------------------------- every active Admin has full control
 
-    private static readonly Guid SuperId = Guid.NewGuid();
-    private static readonly Guid PlainAdminId = Guid.NewGuid();
+    private static readonly Guid AdminId = Guid.NewGuid();
+    private static readonly Guid OtherAdminId = Guid.NewGuid();
+    private static readonly Guid RetiredAdminId = Guid.NewGuid();
 
     private sealed class AdminFixture
     {
         public Dictionary<Guid, User> Users { get; } = new();
         public int Updates { get; private set; }
+        public int ActiveAdmins { get; set; } = 2;
         public List<(string Old, string New)> Notices { get; } = new();
         public UserManagementService Service { get; }
 
         public AdminFixture()
         {
-            Users[SuperId] = new User { UserId = SuperId, FirstName = "Sue", Email = "super@example.com", RoleName = "Admin", IsActive = true, IsSuperAdmin = true };
-            Users[PlainAdminId] = new User { UserId = PlainAdminId, FirstName = "Pat", Email = "pat@example.com", RoleName = "Admin", IsActive = true };
+            Users[AdminId] = new User { UserId = AdminId, FirstName = "Sue", Email = "sue@example.com", RoleName = "Admin", IsActive = true };
+            Users[OtherAdminId] = new User { UserId = OtherAdminId, FirstName = "Pat", Email = "pat@example.com", RoleName = "Admin", IsActive = true };
+            Users[RetiredAdminId] = new User { UserId = RetiredAdminId, FirstName = "Rae", Email = "rae@example.com", RoleName = "Admin", IsActive = false };
 
             Service = new UserManagementService(
                 Stub<IUserRepository>((name, args) => name switch
                 {
                     nameof(IUserRepository.GetByIdAsync) => Task.FromResult(Users.GetValueOrDefault((Guid)args[0]!)),
-                    nameof(IUserRepository.CountActiveSuperAdminsAsync) => Task.FromResult(2),
+                    nameof(IUserRepository.CountActiveAdminsAsync) => Task.FromResult(ActiveAdmins),
                     nameof(IUserRepository.UpdateAsync) => Update(args),
                     nameof(IUserRepository.SetActiveStatusAsync) => Task.FromResult(Users.GetValueOrDefault((Guid)args[0]!)),
                     _ => throw new NotSupportedException(name),
                 }),
-                Stub<ISuperAdminGuard>((name, args) => name switch
+                Stub<IAdminGuard>((name, args) => name switch
                 {
-                    nameof(ISuperAdminGuard.EnsureAsync) => (Guid)args[0]! == SuperId
+                    nameof(IAdminGuard.EnsureAsync) => Users.GetValueOrDefault((Guid)args[0]!) is { IsActive: true, RoleName: "Admin" }
                         ? Task.CompletedTask
-                        : throw new SuperAdminRequiredException((string)args[1]!),
+                        : throw new AdminRequiredException((string)args[1]!),
                     _ => throw new NotSupportedException(name),
                 }),
                 Stub<IAuthService>((name, args) =>
@@ -177,7 +180,7 @@ public class AccountProtectionTests
             return Task.FromResult<User?>(new User
             {
                 UserId = id, FirstName = (string)args[1]!, LastName = (string)args[2]!, Email = (string)args[3]!,
-                RoleName = (string)args[4]!, IsActive = true, IsSuperAdmin = Users[id].IsSuperAdmin,
+                RoleName = (string)args[4]!, IsActive = true,
             });
         }
     }
@@ -186,68 +189,11 @@ public class AccountProtectionTests
         new() { FirstName = "X", LastName = "Y", Email = email, Role = role };
 
     [Fact]
-    public async Task A_plain_admin_cannot_change_another_admins_email()
+    public async Task An_admin_can_change_another_admins_email_and_the_old_value_is_reported()
     {
         var fixture = new AdminFixture();
 
-        await Assert.ThrowsAsync<SuperAdminRequiredException>(
-            () => fixture.Service.UpdateUserAsync(PlainAdminId, SuperId, Edit("attacker@example.com", "Admin")));
-
-        Assert.Equal(0, fixture.Updates);
-    }
-
-    [Fact]
-    public async Task A_plain_admin_cannot_make_someone_an_admin()
-    {
-        var fixture = new AdminFixture();
-        var applicant = fixture.Add("ana@example.com", "Applicant");
-
-        await Assert.ThrowsAsync<SuperAdminRequiredException>(
-            () => fixture.Service.UpdateUserAsync(PlainAdminId, applicant.UserId, Edit("ana@example.com", "Admin")));
-
-        Assert.Equal(0, fixture.Updates);
-    }
-
-    [Fact]
-    public async Task A_plain_admin_cannot_change_their_own_email_or_role_here()
-    {
-        var fixture = new AdminFixture();
-
-        await Assert.ThrowsAsync<SuperAdminRequiredException>(
-            () => fixture.Service.UpdateUserAsync(PlainAdminId, PlainAdminId, Edit("elsewhere@example.com", "Admin")));
-    }
-
-    [Fact]
-    public async Task A_plain_admin_can_still_fix_their_own_name()
-    {
-        var fixture = new AdminFixture();
-
-        var result = await fixture.Service.UpdateUserAsync(PlainAdminId, PlainAdminId, Edit("pat@example.com", "Admin"));
-
-        Assert.Equal(1, fixture.Updates);
-        Assert.Empty(fixture.Notices);
-        Assert.Equal("pat@example.com", result.PreviousEmail);
-    }
-
-    [Fact]
-    public async Task A_plain_admin_can_edit_a_non_admin_and_the_old_address_is_told()
-    {
-        var fixture = new AdminFixture();
-        var evaluator = fixture.Add("eva@example.com", "Evaluator");
-
-        var result = await fixture.Service.UpdateUserAsync(PlainAdminId, evaluator.UserId, Edit("eva.new@example.com", "Evaluator"));
-
-        Assert.Equal(("eva@example.com", "eva.new@example.com"), Assert.Single(fixture.Notices));
-        Assert.Equal("eva@example.com", result.PreviousEmail);
-        Assert.Equal("Evaluator", result.PreviousRole);
-    }
-
-    [Fact]
-    public async Task A_super_admin_can_change_an_admins_email_and_the_old_value_is_reported()
-    {
-        var fixture = new AdminFixture();
-
-        var result = await fixture.Service.UpdateUserAsync(SuperId, PlainAdminId, Edit("pat.new@example.com", "Admin"));
+        var result = await fixture.Service.UpdateUserAsync(AdminId, OtherAdminId, Edit("pat.new@example.com", "Admin"));
 
         Assert.Equal("pat@example.com", result.PreviousEmail);
         Assert.Equal("pat.new@example.com", result.User.Email);
@@ -255,27 +201,90 @@ public class AccountProtectionTests
     }
 
     [Fact]
-    public async Task A_plain_admin_cannot_deactivate_another_admin_but_can_deactivate_others()
+    public async Task An_admin_can_make_someone_an_admin()
     {
         var fixture = new AdminFixture();
         var applicant = fixture.Add("ana@example.com", "Applicant");
 
-        await Assert.ThrowsAsync<SuperAdminRequiredException>(
-            () => fixture.Service.SetActiveStatusAsync(PlainAdminId, SuperId, false));
+        var result = await fixture.Service.UpdateUserAsync(AdminId, applicant.UserId, Edit("ana@example.com", "Admin"));
 
-        await fixture.Service.SetActiveStatusAsync(PlainAdminId, applicant.UserId, false);
+        Assert.Equal(1, fixture.Updates);
+        Assert.Equal("Applicant", result.PreviousRole);
+        Assert.Equal("Admin", result.User.Role);
     }
 
     [Fact]
-    public async Task Only_a_super_admin_can_create_an_admin_account()
+    public async Task An_account_that_is_no_longer_an_active_admin_cannot_change_admin_accounts()
+    {
+        var fixture = new AdminFixture();
+        var applicant = fixture.Add("ana@example.com", "Applicant");
+
+        await Assert.ThrowsAsync<AdminRequiredException>(
+            () => fixture.Service.UpdateUserAsync(RetiredAdminId, OtherAdminId, Edit("attacker@example.com", "Admin")));
+        await Assert.ThrowsAsync<AdminRequiredException>(
+            () => fixture.Service.UpdateUserAsync(RetiredAdminId, applicant.UserId, Edit("ana@example.com", "Admin")));
+
+        Assert.Equal(0, fixture.Updates);
+    }
+
+    [Fact]
+    public async Task An_admin_can_still_fix_their_own_name()
+    {
+        var fixture = new AdminFixture();
+
+        var result = await fixture.Service.UpdateUserAsync(AdminId, AdminId, Edit("sue@example.com", "Admin"));
+
+        Assert.Equal(1, fixture.Updates);
+        Assert.Empty(fixture.Notices);
+        Assert.Equal("sue@example.com", result.PreviousEmail);
+    }
+
+    [Fact]
+    public async Task An_admin_can_edit_a_non_admin_and_the_old_address_is_told()
+    {
+        var fixture = new AdminFixture();
+        var evaluator = fixture.Add("eva@example.com", "Evaluator");
+
+        var result = await fixture.Service.UpdateUserAsync(AdminId, evaluator.UserId, Edit("eva.new@example.com", "Evaluator"));
+
+        Assert.Equal(("eva@example.com", "eva.new@example.com"), Assert.Single(fixture.Notices));
+        Assert.Equal("eva@example.com", result.PreviousEmail);
+        Assert.Equal("Evaluator", result.PreviousRole);
+    }
+
+    [Fact]
+    public async Task An_admin_can_deactivate_another_admin_but_not_the_last_active_one()
+    {
+        var fixture = new AdminFixture();
+
+        await fixture.Service.SetActiveStatusAsync(AdminId, OtherAdminId, false);
+
+        fixture.ActiveAdmins = 1;
+        await Assert.ThrowsAsync<InvalidAdminChangeException>(
+            () => fixture.Service.SetActiveStatusAsync(AdminId, OtherAdminId, false));
+    }
+
+    [Fact]
+    public async Task The_last_active_admin_cannot_be_moved_to_another_role()
+    {
+        var fixture = new AdminFixture { ActiveAdmins = 1 };
+
+        await Assert.ThrowsAsync<InvalidAdminChangeException>(
+            () => fixture.Service.UpdateUserAsync(AdminId, OtherAdminId, Edit("pat@example.com", "Evaluator")));
+
+        Assert.Equal(0, fixture.Updates);
+    }
+
+    [Fact]
+    public async Task Only_an_active_admin_can_create_an_admin_account()
     {
         var provisioning = new StaffProvisioningService(
             Stub<IUserRepository>((name, _) => throw new NotSupportedException(name)),
-            Stub<ISuperAdminGuard>((name, args) => (Guid)args[0]! == SuperId ? Task.CompletedTask : throw new SuperAdminRequiredException((string)args[1]!)),
+            Stub<IAdminGuard>((name, args) => (Guid)args[0]! == AdminId ? Task.CompletedTask : throw new AdminRequiredException((string)args[1]!)),
             NullLogger<StaffProvisioningService>.Instance);
 
-        await Assert.ThrowsAsync<SuperAdminRequiredException>(() => provisioning.CreateStaffAsync(
-            PlainAdminId,
+        await Assert.ThrowsAsync<AdminRequiredException>(() => provisioning.CreateStaffAsync(
+            RetiredAdminId,
             new ProvisionStaffRequest { FirstName = "N", LastName = "A", Email = "new.admin@example.com", Password = "tulip-River-88", Role = "Admin" }));
     }
 
@@ -311,7 +320,6 @@ public class AccountProtectionTests
                 Stub<IAuditLogService>((name, _) => throw new NotSupportedException(name)),
                 Limiter,
                 env,
-                Stub<ISuperAdminGuard>((name, _) => throw new NotSupportedException(name)),
                 new MemoryCache(new MemoryCacheOptions()),
                 NullLogger<AuthController>.Instance)
             {

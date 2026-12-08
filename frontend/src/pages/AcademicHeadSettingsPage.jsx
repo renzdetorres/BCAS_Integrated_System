@@ -1,3 +1,4 @@
+import TwoStepSettings from "../components/ui/TwoStepSettings.jsx";
 import { useEffect, useState } from "react";
 import {
   changeMyAcademicHeadPassword,
@@ -31,6 +32,9 @@ export default function AcademicHeadSettingsPage() {
   const { session } = useSession();
   const [form, setForm] = useState({ firstName: "", lastName: "", email: "", savedEmail: "" });
   const [emailPassword, setEmailPassword] = useState("");
+  // Shown once the server has sent a code to the new address.
+  const [emailCode, setEmailCode] = useState("");
+  const [codeAsked, setCodeAsked] = useState(false);
   const [department, setDepartment] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -85,11 +89,15 @@ export default function AcademicHeadSettingsPage() {
         lastName: form.lastName.trim(),
         email: form.email.trim(),
         currentPassword: emailChanged ? emailPassword : undefined,
+        emailCode: emailChanged && emailCode.trim() ? emailCode.trim() : undefined,
       });
       setEmailPassword("");
+      setEmailCode("");
+      setCodeAsked(false);
       setForm(toForm(saved));
       setSavedMessage("Profile saved.");
     } catch (error) {
+      if (error instanceof ApiError && error.status === 428) setCodeAsked(true);
       setErrorMessage(error instanceof ApiError ? error.message : "Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
@@ -193,6 +201,12 @@ export default function AcademicHeadSettingsPage() {
               <input placeholder="Enter your email address" id="email" name="email" type="email" required value={form.email} onChange={handleChange} />
             </div>
 
+            {emailChanged && codeAsked && (
+              <div className="form-row">
+                <label htmlFor="emailCode">Code sent to your new email</label>
+                <input id="emailCode" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={emailCode} onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ""))} />
+              </div>
+            )}
             {emailChanged && (
               <div className="form-row">
                 <label htmlFor="emailCurrentPassword">Current password (needed to change your email)</label>
@@ -279,6 +293,7 @@ export default function AcademicHeadSettingsPage() {
             </button>
           </form>
         </Card>
+      <TwoStepSettings />
     </AppLayout>
   );
 }

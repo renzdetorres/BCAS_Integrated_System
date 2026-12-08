@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { formatCalendarDate, formatPeso, formatTime } from "../utils/format.js";
+import { permitQrText } from "../utils/permitQr.js";
 import { useProtectedImage } from "../hooks/useProtectedImage.js";
 import "./ExamSlip.css";
 
@@ -16,6 +18,21 @@ import "./ExamSlip.css";
  */
 export default function ExamSlip({ permit, released = true, photoPath = null }) {
   const photo = useProtectedImage(photoPath);
+  const [qr, setQr] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setQr(null);
+    if (!permit.verificationCode) return undefined;
+    // Downloaded only when there is a code to draw.
+    import("qrcode")
+      .then(({ default: QRCode }) => QRCode.toDataURL(permitQrText(permit.permitNumber, permit.verificationCode), { margin: 1, width: 240 }))
+      .then((url) => !cancelled && setQr(url))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [permit.permitNumber, permit.verificationCode]);
   // The scholarship exam has no fee, so its slip says so and has no invoice number.
   const isFree = permit.examType === "Scholarship Exam";
   const level = [permit.levelApplying, permit.program].filter(Boolean).join(" · ");
@@ -64,6 +81,12 @@ export default function ExamSlip({ permit, released = true, photoPath = null }) 
           </div>
         ))}
       </dl>
+      {qr && (
+        <figure className="exam-slip-qr">
+          <img src={qr} alt="QR code for staff to check this permit" width="120" height="120" />
+          <figcaption>Staff scan this to check the permit</figcaption>
+        </figure>
+      )}
     </article>
   );
 }

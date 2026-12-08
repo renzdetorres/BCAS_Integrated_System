@@ -74,6 +74,7 @@ export const NAV_ITEMS_BY_ROLE = {
         { to: "/admin/exam-permits", label: "Exam Permits", icon: "ticket" },
         { to: "/admin/exam-roster", label: "Exam Roster", icon: "clipboard" },
         { to: "/admin/exam-results", label: "Exam Results", icon: "chart" },
+        { to: "/admin/exam-requests", label: "Retake & Appeals", icon: "send" },
         { to: "/admin/interviews", label: "Interviews & Results", icon: "users" },
         { to: "/admin/reservations", label: "Reservations", icon: "bookmark" },
         { to: "/admin/applicant-records", label: "Applicant Records", icon: "users" },
@@ -95,6 +96,7 @@ export const NAV_ITEMS_BY_ROLE = {
       items: [
         { to: "/admin/announcements", label: "Announcements", icon: "bell" },
         { to: "/staff/inquiries", label: "Inquiries", icon: "message" },
+        { to: "/announcements", label: "Announcements", icon: "bell" },
       ],
     },
     {
@@ -109,7 +111,7 @@ export const NAV_ITEMS_BY_ROLE = {
       items: [
         { to: "/admin/users", label: "Account Management", icon: "users" },
         { to: "/admin/audit-logs", label: "Activity Log", icon: "history" },
-        { to: "/admin/access", label: "Role Access", icon: "lock", superAdminOnly: true },
+        { to: "/admin/access", label: "Role Access", icon: "lock" },
       ],
     },
   ],
@@ -134,6 +136,10 @@ export const NAV_ITEMS_BY_ROLE = {
         { to: "/evaluator/scholarship-slots", label: "Scholarship Slots", icon: "award" },
         { to: "/evaluator/scholarship-pipeline", label: "Scholarship Grantees", icon: "chart" },
       ],
+    },
+    {
+      section: "Communications",
+      items: [{ to: "/announcements", label: "Announcements", icon: "bell" }],
     },
   ],
   AcademicHead: [
@@ -160,6 +166,10 @@ export const NAV_ITEMS_BY_ROLE = {
     {
       section: "Payments",
       items: [{ to: "/accounting/payments", label: "Payment Verification", icon: "clipboard" }],
+    },
+    {
+      section: "Communications",
+      items: [{ to: "/announcements", label: "Announcements", icon: "bell" }],
     },
   ],
   SupportStaff: [

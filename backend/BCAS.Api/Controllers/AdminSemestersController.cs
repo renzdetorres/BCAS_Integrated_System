@@ -9,7 +9,7 @@ namespace BCAS.Api.Controllers;
 
 /// <summary>
 /// The school calendar behind the scholarship lock: any Admin can read it
-/// (and whether they may override the lock); only a Super Admin changes it.
+/// (and whether they may override the lock); only an Admin changes it.
 /// </summary>
 [Authorize(Roles = "Admin")]
 [ApiController]
@@ -25,7 +25,7 @@ public class AdminSemestersController : ControllerBase
         _auditLogService = auditLogService;
     }
 
-    /// <summary>Every semester, the one in progress today (if any), and whether the caller is a Super Admin.</summary>
+    /// <summary>Every semester, the one in progress today (if any), and the semesters themselves.</summary>
     [HttpGet]
     [ProducesResponseType(typeof(SemesterOverviewResponse), StatusCodes.Status200OK)]
     public async Task<ActionResult<SemesterOverviewResponse>> GetOverview(CancellationToken cancellationToken)
@@ -33,7 +33,7 @@ public class AdminSemestersController : ControllerBase
         return Ok(await _semesterService.GetOverviewAsync(User.GetUserId(), cancellationToken));
     }
 
-    /// <summary>Super Admin only: adds a semester. Dates can't overlap another semester.</summary>
+    /// <summary>Admin only: adds a semester. Dates can't overlap another semester.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(SemesterResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -51,18 +51,18 @@ public class AdminSemestersController : ControllerBase
         {
             return BadRequest(new ProblemDetails { Title = "Invalid semester", Detail = ex.Message, Status = StatusCodes.Status400BadRequest });
         }
-        catch (SuperAdminRequiredException ex)
+        catch (AdminRequiredException ex)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
-                Title = "Full Admin controls required",
+                Title = "Admin access required",
                 Detail = ex.Message,
                 Status = StatusCodes.Status403Forbidden,
             });
         }
     }
 
-    /// <summary>Super Admin only: removes a semester.</summary>
+    /// <summary>Admin only: removes a semester.</summary>
     [HttpDelete("{semesterId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -79,11 +79,11 @@ public class AdminSemestersController : ControllerBase
         {
             return NotFound(new ProblemDetails { Title = "Semester not found", Detail = ex.Message, Status = StatusCodes.Status404NotFound });
         }
-        catch (SuperAdminRequiredException ex)
+        catch (AdminRequiredException ex)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
-                Title = "Full Admin controls required",
+                Title = "Admin access required",
                 Detail = ex.Message,
                 Status = StatusCodes.Status403Forbidden,
             });

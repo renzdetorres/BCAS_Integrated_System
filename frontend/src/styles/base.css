@@ -294,3 +294,35 @@ button[type="submit"]:active:not(:disabled) {
   white-space: nowrap;
   border: 0;
 }
+
+/*
+ * Default form layout (label above its control). Several pages define .form-row in their own stylesheet, which is only
+ * loaded with that page, so dialogs and panels elsewhere came out with labels beside the boxes. :where() has no
+ * specificity, so a page's own rules still win.
+ */
+:where(.form-row) {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+:where(.form-row) > :where(label) {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+:where(.form-row) > :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  width: 100%;
+}
+
+:where(.form-grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  column-gap: 20px;
+}
+
+:where(.form-note) {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}

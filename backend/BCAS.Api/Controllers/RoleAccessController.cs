@@ -10,7 +10,7 @@ namespace BCAS.Api.Controllers;
 
 public record RoleAccessFeatureResponse(string Key, string Label, string Group, bool IsBlocked);
 public record RoleAccessRoleResponse(string Role, IReadOnlyList<RoleAccessFeatureResponse> Features);
-public record RoleAccessOverviewResponse(bool CallerIsSuperAdmin, IReadOnlyList<RoleAccessRoleResponse> Roles);
+public record RoleAccessOverviewResponse(IReadOnlyList<RoleAccessRoleResponse> Roles);
 public record SetRoleAccessRequest(string Role, string FeatureKey, bool Blocked);
 public record MyAccessResponse(IReadOnlyList<string> BlockedFeatures);
 
@@ -22,13 +22,11 @@ public record MyAccessResponse(IReadOnlyList<string> BlockedFeatures);
 public class RoleAccessController : ControllerBase
 {
     private readonly IRoleAccessService _roleAccess;
-    private readonly ISuperAdminGuard _superAdminGuard;
     private readonly IAuditLogService _auditLogService;
 
-    public RoleAccessController(IRoleAccessService roleAccess, ISuperAdminGuard superAdminGuard, IAuditLogService auditLogService)
+    public RoleAccessController(IRoleAccessService roleAccess, IAuditLogService auditLogService)
     {
         _roleAccess = roleAccess;
-        _superAdminGuard = superAdminGuard;
         _auditLogService = auditLogService;
     }
 
@@ -55,8 +53,7 @@ public class RoleAccessController : ControllerBase
                 features.Select(f => new RoleAccessFeatureResponse(f.Key, f.Label, f.Group, blocked.Contains(f.Key))).ToList()));
         }
 
-        var isSuperAdmin = await _superAdminGuard.IsSuperAdminAsync(User.GetUserId(), cancellationToken);
-        return Ok(new RoleAccessOverviewResponse(isSuperAdmin, roles));
+        return Ok(new RoleAccessOverviewResponse(roles));
     }
 
     [Authorize(Roles = "Admin")]
@@ -75,9 +72,9 @@ public class RoleAccessController : ControllerBase
                 User, request.Blocked ? "RoleAccessBlocked" : "RoleAccessAllowed", $"{request.Role}: {request.FeatureKey}", cancellationToken);
             return NoContent();
         }
-        catch (SuperAdminRequiredException ex)
+        catch (AdminRequiredException ex)
         {
-            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Title = "Full Admin controls required", Detail = ex.Message, Status = StatusCodes.Status403Forbidden });
+            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails { Title = "Admin access required", Detail = ex.Message, Status = StatusCodes.Status403Forbidden });
         }
     }
 }

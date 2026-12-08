@@ -10,6 +10,7 @@ import { getSemesterOverview } from "../api/semestersApi.js";
 import { useToast } from "../context/ToastContext.jsx";
 import AppLayout from "../components/layout/AppLayout.jsx";
 import ConfirmDialog from "../components/ui/ConfirmDialog.jsx";
+import ScholarshipBenefitsPanel from "../components/ScholarshipBenefitsPanel.jsx";
 import DataTable, { PersonCell, RowAction } from "../components/ui/DataTable.jsx";
 import Icon from "../components/ui/Icon.jsx";
 import Modal from "../components/ui/Modal.jsx";
@@ -44,7 +45,7 @@ function semesterRange(semester) {
 
 /**
  * Add and edit share one form. Editing during an ongoing semester is only
- * reachable by a Super Admin, and asks them to confirm the override first.
+ * reachable by an Admin, and asks them to confirm the override first.
  */
 function ScholarshipFormModal({ mode, scholarship, lockedBy, onClose, onSaved }) {
   const isEdit = mode === "edit";
@@ -111,7 +112,7 @@ function ScholarshipFormModal({ mode, scholarship, lockedBy, onClose, onSaved })
             <Notice tone="warning" title={`${lockedBy.name} is in progress`}>
               <p>
                 Scholarships are locked until {formatCalendarDate(lockedBy.endDate)}. Saving now overrides the lock
-                with your full Admin controls and is recorded in the Activity Log.
+                as an Admin and is recorded in the Activity Log.
               </p>
             </Notice>
             <label className="scholarship-override-confirm">
@@ -194,7 +195,7 @@ function ScholarshipFormModal({ mode, scholarship, lockedBy, onClose, onSaved })
 export default function AdminScholarshipsPage() {
   const { showToast } = useToast();
   const [scholarships, setScholarships] = useState([]);
-  const [overview, setOverview] = useState({ ongoing: null, callerIsSuperAdmin: false });
+  const [overview, setOverview] = useState({ ongoing: null });
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [formState, setFormState] = useState(null);
@@ -222,8 +223,7 @@ export default function AdminScholarshipsPage() {
   }, [load]);
 
   const locked = overview.ongoing;
-  const canOverride = Boolean(locked) && overview.callerIsSuperAdmin;
-  const editBlocked = Boolean(locked) && !overview.callerIsSuperAdmin;
+  const canOverride = Boolean(locked);
 
   async function changeStatus(scholarship, isActive) {
     setIsChangingStatus(true);
@@ -256,7 +256,6 @@ export default function AdminScholarshipsPage() {
   const totalSlots = active.reduce((sum, s) => sum + s.totalSlots, 0);
   const remainingSlots = active.reduce((sum, s) => sum + s.remainingSlots, 0);
 
-  const lockedTitle = locked ? `Locked during ${locked.name}` : "";
 
   const columns = [
     {
@@ -317,16 +316,12 @@ export default function AdminScholarshipsPage() {
             label={canOverride ? "Force edit" : "Edit"}
             icon={locked ? "lock" : "settings"}
             onClick={() => setFormState({ mode: "edit", scholarship: row })}
-            disabled={editBlocked}
-            title={editBlocked ? `${lockedTitle}. Only an Admin with full controls can edit now.` : undefined}
             ariaLabel={`Edit ${row.name}`}
           />
           {row.isActive ? (
             <button
               type="button"
               className="scholarship-status-button scholarship-status-deactivate"
-              disabled={editBlocked}
-              title={editBlocked ? `${lockedTitle}. Only an Admin with full controls can deactivate now.` : undefined}
               onClick={(event) => {
                 event.stopPropagation();
                 setStatusTarget(row);
@@ -366,9 +361,7 @@ export default function AdminScholarshipsPage() {
           locked ? (
             <Notice tone="warning" title={`${locked.name} is in progress (${semesterRange(locked)})`}>
               <p>
-                {overview.callerIsSuperAdmin
-                  ? "Scholarships can't be edited or deactivated until it ends. With your full Admin controls you can force a change; it's recorded in the Activity Log."
-                  : "Scholarships can't be edited or deactivated until it ends. You can still add new scholarships. Ask an Admin with full controls if a change can't wait."}
+                Scholarships can't be edited or deactivated until it ends. As an Admin you can force a change; it's recorded in the Activity Log.
               </p>
             </Notice>
           ) : null
@@ -440,6 +433,8 @@ export default function AdminScholarshipsPage() {
         onConfirm={() => changeStatus(statusTarget, false)}
         onCancel={() => setStatusTarget(null)}
       />
+
+      <ScholarshipBenefitsPanel />
     </AppLayout>
   );
 }

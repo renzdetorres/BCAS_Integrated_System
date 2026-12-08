@@ -32,7 +32,7 @@ public class UserRepository : IUserRepository
         await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
         const string sql = @"
-SELECT u.UserId, u.FirstName, u.LastName, u.Email, u.PasswordHash, u.RoleId, r.RoleName, u.IsActive, u.CreatedAt, u.Department, u.IsSuperAdmin
+SELECT u.UserId, u.FirstName, u.LastName, u.Email, u.PasswordHash, u.RoleId, r.RoleName, u.IsActive, u.CreatedAt, u.Department
 FROM dbo.Users u
 JOIN dbo.Roles r ON r.RoleId = u.RoleId
 WHERE u.Email = @Email;";
@@ -49,7 +49,7 @@ WHERE u.Email = @Email;";
         await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
         const string sql = @"
-SELECT u.UserId, u.FirstName, u.LastName, u.Email, u.PasswordHash, u.RoleId, r.RoleName, u.IsActive, u.CreatedAt, u.Department, u.IsSuperAdmin
+SELECT u.UserId, u.FirstName, u.LastName, u.Email, u.PasswordHash, u.RoleId, r.RoleName, u.IsActive, u.CreatedAt, u.Department
 FROM dbo.Users u
 JOIN dbo.Roles r ON r.RoleId = u.RoleId
 WHERE u.UserId = @UserId;";
@@ -104,8 +104,7 @@ OUTPUT
     @RoleName AS RoleName,
     inserted.IsActive,
     inserted.CreatedAt,
-    inserted.Department,
-    inserted.IsSuperAdmin
+    inserted.Department
 VALUES (@FirstName, @LastName, @Email, @PasswordHash, @RoleId, @Department);";
 
         await using var command = new SqlCommand(sql, connection);
@@ -138,7 +137,7 @@ VALUES (@FirstName, @LastName, @Email, @PasswordHash, @RoleId, @Department);";
         await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
         const string sql = @"
-SELECT u.UserId, u.FirstName, u.LastName, u.Email, u.PasswordHash, u.RoleId, r.RoleName, u.IsActive, u.CreatedAt, u.Department, u.IsSuperAdmin
+SELECT u.UserId, u.FirstName, u.LastName, u.Email, u.PasswordHash, u.RoleId, r.RoleName, u.IsActive, u.CreatedAt, u.Department
 FROM dbo.Users u
 JOIN dbo.Roles r ON r.RoleId = u.RoleId
 ORDER BY u.CreatedAt DESC;";
@@ -173,8 +172,7 @@ OUTPUT
     r.RoleName,
     inserted.IsActive,
     inserted.CreatedAt,
-    inserted.Department,
-    inserted.IsSuperAdmin
+    inserted.Department
 FROM dbo.Users u
 JOIN dbo.Roles r ON r.RoleId = u.RoleId
 WHERE u.UserId = @UserId;";
@@ -216,8 +214,7 @@ OUTPUT
     @RoleName AS RoleName,
     inserted.IsActive,
     inserted.CreatedAt,
-    inserted.Department,
-    inserted.IsSuperAdmin
+    inserted.Department
 FROM dbo.Users u
 WHERE u.UserId = @UserId;";
 
@@ -266,8 +263,7 @@ OUTPUT
     r.RoleName,
     inserted.IsActive,
     inserted.CreatedAt,
-    inserted.Department,
-    inserted.IsSuperAdmin
+    inserted.Department
 FROM dbo.Users u
 JOIN dbo.Roles r ON r.RoleId = u.RoleId
 WHERE u.UserId = @UserId;";
@@ -303,27 +299,6 @@ WHERE UserId = @UserId;";
         command.Parameters.Add(new SqlParameter("@PasswordHash", System.Data.SqlDbType.NVarChar, 200) { Value = passwordHash });
         command.Parameters.Add(new SqlParameter("@UserId", System.Data.SqlDbType.UniqueIdentifier) { Value = userId });
         await command.ExecuteNonQueryAsync(cancellationToken);
-    }
-
-    public async Task<User?> SetSuperAdminAsync(Guid userId, bool isSuperAdmin, CancellationToken cancellationToken = default)
-    {
-        await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-
-        const string sql = @"
-UPDATE dbo.Users SET IsSuperAdmin = @IsSuperAdmin, UpdatedAt = SYSUTCDATETIME()
-WHERE UserId = @UserId;
-
-SELECT u.UserId, u.FirstName, u.LastName, u.Email, u.PasswordHash, u.RoleId, r.RoleName, u.IsActive, u.CreatedAt, u.Department, u.IsSuperAdmin
-FROM dbo.Users u
-JOIN dbo.Roles r ON r.RoleId = u.RoleId
-WHERE u.UserId = @UserId;";
-
-        await using var command = new SqlCommand(sql, connection);
-        command.Parameters.Add(new SqlParameter("@IsSuperAdmin", System.Data.SqlDbType.Bit) { Value = isSuperAdmin });
-        command.Parameters.Add(new SqlParameter("@UserId", System.Data.SqlDbType.UniqueIdentifier) { Value = userId });
-
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        return await reader.ReadAsync(cancellationToken) ? MapUser(reader) : null;
     }
 
     public async Task<AccountDeleteOutcome> DeleteAccountAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -362,6 +337,7 @@ IF EXISTS (SELECT 1 FROM dbo.ScholarshipEligibilityScreenings WHERE EvaluatedByU
    OR EXISTS (SELECT 1 FROM dbo.InterviewSchedules WHERE (ScheduledByUserId = @UserId OR EvaluatedByUserId = @UserId) AND ApplicationId NOT IN (SELECT ApplicationId FROM @Apps))
    OR EXISTS (SELECT 1 FROM dbo.ScholarshipExamResults WHERE RecordedByUserId = @UserId AND ApplicationId NOT IN (SELECT ApplicationId FROM @Apps))
    OR EXISTS (SELECT 1 FROM dbo.ScholarshipInterviewEvaluations WHERE EvaluatedByUserId = @UserId AND ApplicationId NOT IN (SELECT ApplicationId FROM @Apps))
+   OR EXISTS (SELECT 1 FROM dbo.ExamScoreChanges WHERE ChangedByUserId = @UserId AND ApplicationId NOT IN (SELECT ApplicationId FROM @Apps))
 BEGIN
     ROLLBACK TRANSACTION;
     SELECT N'HasRecordedActivity';
@@ -375,6 +351,9 @@ UPDATE dbo.ApplicantDocuments SET ReviewedByUserId = NULL WHERE ReviewedByUserId
 UPDATE dbo.ApplicationStatusHistory SET ChangedByUserId = NULL WHERE ChangedByUserId = @UserId AND ApplicationId NOT IN (SELECT ApplicationId FROM @Apps);
 UPDATE dbo.ExamScheduleSelections SET PermitReleasedByUserId = NULL WHERE PermitReleasedByUserId = @UserId;
 UPDATE dbo.Semesters SET CreatedByUserId = NULL WHERE CreatedByUserId = @UserId;
+UPDATE dbo.ExamRequests SET DecidedByUserId = NULL WHERE DecidedByUserId = @UserId;
+UPDATE dbo.ExamPermitIssues SET IssuedByUserId = NULL WHERE IssuedByUserId = @UserId;
+DELETE FROM dbo.ExamPermitIssues WHERE UserId = @UserId;
 UPDATE dbo.AuditLogs SET UserId = NULL WHERE UserId = @UserId;
 IF OBJECT_ID(N'dbo.PotentialDuplicateApplicants', N'U') IS NOT NULL
     EXEC (N'DELETE FROM dbo.PotentialDuplicateApplicants WHERE NewUserId = ''' + @UserIdText + N''' OR MatchedUserId = ''' + @UserIdText + N''';
@@ -386,11 +365,13 @@ DELETE FROM dbo.ScholarshipFinalDecisions        WHERE ApplicationId IN (SELECT 
 DELETE FROM dbo.ScholarshipEligibilityScreenings WHERE ApplicationId IN (SELECT ApplicationId FROM @Apps);
 DELETE FROM dbo.AdmissionReservations            WHERE ApplicationId IN (SELECT ApplicationId FROM @Apps);
 DELETE FROM dbo.ExamPayments                     WHERE ApplicationId IN (SELECT ApplicationId FROM @Apps) OR UserId = @UserId;
+DELETE FROM dbo.ExamRequests                     WHERE ApplicationId IN (SELECT ApplicationId FROM @Apps) OR UserId = @UserId;
 DELETE FROM dbo.ExamResults                      WHERE ApplicationId IN (SELECT ApplicationId FROM @Apps) OR UserId = @UserId;
 DELETE FROM dbo.InterviewSchedules               WHERE ApplicationId IN (SELECT ApplicationId FROM @Apps) OR UserId = @UserId;
 DELETE FROM dbo.ScholarshipExamResults           WHERE ApplicationId IN (SELECT ApplicationId FROM @Apps);
 DELETE FROM dbo.ScholarshipInterviewEvaluations  WHERE ApplicationId IN (SELECT ApplicationId FROM @Apps);
-DELETE FROM dbo.Notifications                    WHERE UserId = @UserId;
+DELETE FROM dbo.ExamScoreChanges                 WHERE ApplicationId IN (SELECT ApplicationId FROM @Apps);
+DELETE FROM dbo.Notifications                   WHERE UserId = @UserId;
 DELETE FROM dbo.ScholarshipApplications          WHERE UserId = @UserId;
 DELETE FROM dbo.AdmissionApplications            WHERE UserId = @UserId;
 DELETE FROM dbo.ExamScheduleSelections           WHERE UserId = @UserId;
@@ -418,39 +399,17 @@ SELECT N'Deleted';";
         };
     }
 
-    public async Task<int> CountActiveSuperAdminsAsync(CancellationToken cancellationToken = default)
+    public async Task<int> CountActiveAdminsAsync(CancellationToken cancellationToken = default)
     {
         await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
 
         const string sql = @"
 SELECT COUNT(*) FROM dbo.Users u
 JOIN dbo.Roles r ON r.RoleId = u.RoleId
-WHERE u.IsSuperAdmin = 1 AND u.IsActive = 1 AND r.RoleName = N'Admin';";
+WHERE u.IsActive = 1 AND r.RoleName = N'Admin';";
 
         await using var command = new SqlCommand(sql, connection);
         return (int)(await command.ExecuteScalarAsync(cancellationToken))!;
-    }
-
-    public async Task EnsureSuperAdminExistsAsync(CancellationToken cancellationToken = default)
-    {
-        await using var connection = await _connectionFactory.CreateOpenConnectionAsync(cancellationToken);
-
-        // Same rule as the schema migration, so a fresh install whose Admins
-        // were created after the migration ran still gets a Super Admin.
-        const string sql = @"
-IF NOT EXISTS (
-    SELECT 1 FROM dbo.Users u JOIN dbo.Roles r ON r.RoleId = u.RoleId
-    WHERE u.IsSuperAdmin = 1 AND u.IsActive = 1 AND r.RoleName = N'Admin'
-)
-    UPDATE dbo.Users SET IsSuperAdmin = 1, UpdatedAt = SYSUTCDATETIME()
-    WHERE UserId = (
-        SELECT TOP 1 u.UserId FROM dbo.Users u JOIN dbo.Roles r ON r.RoleId = u.RoleId
-        WHERE r.RoleName = N'Admin' AND u.IsActive = 1
-        ORDER BY u.CreatedAt ASC
-    );";
-
-        await using var command = new SqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     private static User MapUser(SqlDataReader reader) => new()
@@ -465,7 +424,6 @@ IF NOT EXISTS (
         IsActive = reader.GetBoolean(reader.GetOrdinal("IsActive")),
         CreatedAt = reader.GetDateTime(reader.GetOrdinal("CreatedAt")),
         Department = reader.IsDBNull(reader.GetOrdinal("Department")) ? null : reader.GetString(reader.GetOrdinal("Department")),
-        IsSuperAdmin = reader.GetBoolean(reader.GetOrdinal("IsSuperAdmin")),
     };
 
     private static bool IsUniqueConstraintViolation(SqlException ex) =>

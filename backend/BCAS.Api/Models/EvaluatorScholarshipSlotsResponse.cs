@@ -10,4 +10,7 @@ public class EvaluatorScholarshipSlotsResponse
     public int RemainingSlots { get; set; }
     public int OccupiedSlots { get; set; }
     public bool IsActive { get; set; }
+
+    /// <summary>Applicants waiting for a place in this scholarship.</summary>
+    public int Waiting { get; set; }
 }

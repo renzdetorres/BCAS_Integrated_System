@@ -33,4 +33,8 @@ public class UpdateUserRequest
     /// </summary>
     [StringLength(100)]
     public string? Department { get; set; }
+
+    /// <summary>The code sent to the new address; needed only when the email changes.</summary>
+    [StringLength(10)]
+    public string? EmailCode { get; set; }
 }

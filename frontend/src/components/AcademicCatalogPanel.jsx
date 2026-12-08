@@ -12,6 +12,8 @@ const KEYS = {
   semesters: "Academic.Semesters",
   yearLevels: "Academic.YearLevels",
   programs: "Academic.Programs",
+  curricula: "Academic.Curricula",
+  quarters: "Academic.Quarters",
 };
 
 // Levels the age policy and scholarship rules depend on; the server refuses to remove them.
@@ -86,6 +88,8 @@ export default function AcademicCatalogPanel() {
       strands: live.strands ?? [],
       terms: live.terms ?? [],
       semesters: live.semesters ?? [],
+      curricula: live.curricula ?? [],
+      quarters: live.quarters ?? [],
       yearLevels: live.yearLevels ?? {},
       programs: (live.programs ?? []).map(({ code, name }) => ({ code, name })),
     };
@@ -133,6 +137,8 @@ export default function AcademicCatalogPanel() {
         [KEYS.semesters]: JSON.stringify(catalog.semesters),
         [KEYS.yearLevels]: JSON.stringify(catalog.yearLevels),
         [KEYS.programs]: JSON.stringify(catalog.programs),
+        [KEYS.curricula]: JSON.stringify(catalog.curricula),
+        [KEYS.quarters]: JSON.stringify(catalog.quarters),
       },
       "Academic lists saved. New applications use them straight away."
     );
@@ -202,6 +208,18 @@ export default function AcademicCatalogPanel() {
               <h4>College semesters</h4>
               <ChipList label="semesters" items={catalog.semesters} placeholder="e.g. Midyear" onChange={(items) => update("semesters", items)} />
             </div>
+          </section>
+
+          <section className="catalog-group">
+            <h3>High School curriculum</h3>
+            <p className="catalog-hint">What a High School applicant chooses from, such as the combined Science and Mathematics curriculum.</p>
+            <ChipList label="curricula" items={catalog.curricula} placeholder="e.g. Science-Math" onChange={(items) => update("curricula", items)} />
+          </section>
+
+          <section className="catalog-group">
+            <h3>Grading quarters</h3>
+            <p className="catalog-hint">Grade 7 and Grade 11 scholarship applicants may use their average from either of the first two quarters, or their final rating.</p>
+            <ChipList label="quarters" items={catalog.quarters} placeholder="e.g. 1st Quarter" onChange={(items) => update("quarters", items)} />
           </section>
 
           <section className="catalog-group">

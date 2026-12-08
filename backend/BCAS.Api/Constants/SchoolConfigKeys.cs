@@ -47,6 +47,8 @@ public static class SchoolConfigKeys
     public const string AcademicSemesters = "Academic.Semesters";
     public const string AcademicYearLevels = "Academic.YearLevels";
     public const string AcademicPrograms = "Academic.Programs";
+    public const string AcademicCurricula = "Academic.Curricula";
+    public const string AcademicQuarters = "Academic.Quarters";
 
     public static readonly IReadOnlyDictionary<string, string> Defaults = new Dictionary<string, string>(AcademicCatalog.ToConfig(AcademicCatalog.Defaults), StringComparer.Ordinal)
     {

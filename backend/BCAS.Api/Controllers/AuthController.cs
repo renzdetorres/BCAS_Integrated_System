@@ -1,3 +1,4 @@
+using BCAS.Api.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using BCAS.Api.Constants;
@@ -24,7 +25,6 @@ public class AuthController : ControllerBase
     private readonly IAuditLogService _auditLogService;
     private readonly AttemptLimiter _limiter;
     private readonly IHostEnvironment _environment;
-    private readonly ISuperAdminGuard _superAdminGuard;
     private readonly IMemoryCache _cache;
     private readonly ILogger<AuthController> _logger;
 
@@ -47,7 +47,6 @@ public class AuthController : ControllerBase
         IAuditLogService auditLogService,
         AttemptLimiter limiter,
         IHostEnvironment environment,
-        ISuperAdminGuard superAdminGuard,
         IMemoryCache cache,
         ILogger<AuthController> logger)
     {
@@ -57,7 +56,6 @@ public class AuthController : ControllerBase
         _auditLogService = auditLogService;
         _limiter = limiter;
         _environment = environment;
-        _superAdminGuard = superAdminGuard;
         _cache = cache;
         _logger = logger;
     }
@@ -182,6 +180,29 @@ public class AuthController : ControllerBase
             _limiter.Clear(emailKey);
             _limiter.Clear(emailPaceKey);
 
+            // A second step (a code by email) may be needed before the login is handed over.
+            var twoStep = HttpContext.RequestServices.GetService<ITwoStepSignInService>();
+            if (twoStep is not null)
+            {
+                try
+                {
+                    var challenge = await twoStep.BeginAsync(result, Request.Cookies[AuthConstants.DeviceCookieName], cancellationToken);
+                    if (challenge is not null)
+                    {
+                        return StatusCode(StatusCodes.Status202Accepted, challenge);
+                    }
+                }
+                catch (TooManySignInCodesException ex)
+                {
+                    return StatusCode(StatusCodes.Status429TooManyRequests, new ProblemDetails { Title = "Too many codes", Detail = ex.Message, Status = StatusCodes.Status429TooManyRequests });
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "Could not send a sign-in code");
+                    return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails { Title = "Code not sent", Detail = "We could not email your sign-in code. Please try again in a few minutes.", Status = StatusCodes.Status503ServiceUnavailable });
+                }
+            }
+
             this.SetAuthCookie(result.Token, result.ExpiresAtUtc);
 
             // Staff accountability log, not applicant usage telemetry - an
@@ -284,6 +305,41 @@ public class AuthController : ControllerBase
         }
     }
 
+    /// <summary>The second step: the code that was emailed. A right code signs the person in.</summary>
+    [AllowAnonymous]
+    [HttpPost("login/verify")]
+    [ProducesResponseType(typeof(UserProfileResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<UserProfileResponse>> VerifySignInCode(
+        [FromBody] VerifySignInCodeRequest request, [FromServices] ITwoStepSignInService twoStep, CancellationToken cancellationToken)
+    {
+        var ipKey = $"signin-verify:ip:{ClientIp}";
+        if (!_limiter.TryRecord(ipKey, 30, LoginWindow))
+        {
+            return TooManyAttempts(_limiter.SecondsUntilFree(ipKey, LoginWindow));
+        }
+
+        var login = await twoStep.CompleteAsync(request.ChallengeId!, request.Code!, cancellationToken);
+        if (login is null)
+        {
+            return Unauthorized(new ProblemDetails { Title = "Code not accepted", Detail = "That code is wrong or has expired. Check it, or sign in again for a new one.", Status = StatusCodes.Status401Unauthorized });
+        }
+
+        this.SetAuthCookie(login.Token, login.ExpiresAtUtc);
+        if (request.RememberDevice)
+        {
+            var device = twoStep.RememberDevice(login);
+            this.SetDeviceCookie(device.Token, device.ExpiresAtUtc);
+        }
+
+        if (login.User.Role != "Applicant")
+        {
+            await _auditLogService.LogAsync(login.User.UserId, login.User.Email, "Login", cancellationToken: cancellationToken);
+        }
+
+        return Ok(login.User);
+    }
+
     /// <summary>
     /// Signs the session out: the login's token id is marked as revoked until the moment it would have expired
     /// (so a copy of the cookie stops working too) and the cookie is cleared. The mark lives in memory, so an
@@ -301,7 +357,23 @@ public class AuthController : ControllerBase
             var tokenId = current.Principal.FindFirstValue(JwtRegisteredClaimNames.Jti);
             if (tokenId is not null && long.TryParse(current.Principal.FindFirstValue(JwtRegisteredClaimNames.Exp), out var expiresAtUnix))
             {
-                _cache.Set(AuthConstants.RevokedTokenKey(tokenId), true, DateTimeOffset.FromUnixTimeSeconds(expiresAtUnix));
+                var expiresAt = DateTimeOffset.FromUnixTimeSeconds(expiresAtUnix);
+                _cache.Set(AuthConstants.RevokedTokenKey(tokenId), true, expiresAt);
+
+                // Kept in the database as well, so signing out still counts after the server restarts.
+                var security = HttpContext.RequestServices.GetService<IAccountSecurityRepository>();
+                if (security is not null)
+                {
+                    try
+                    {
+                        await security.RevokeTokenAsync(tokenId, expiresAt.UtcDateTime);
+                    }
+                    catch (Exception ex)
+                    {
+                        // The cookie is still deleted below, so signing out must not fail.
+                        _logger.LogError(ex, "Could not store a signed-out login");
+                    }
+                }
             }
         }
 
@@ -341,9 +413,6 @@ public class AuthController : ControllerBase
             // reflects status as of login, not a deactivation that happened
             // since - the JWT itself isn't re-checked against the database.
             IsActive = true,
-            // Not in the JWT, so read fresh: without it a page reload would hide
-            // every Super Admin-only page until the next sign-in.
-            IsSuperAdmin = await _superAdminGuard.IsSuperAdminAsync(userId, cancellationToken),
         });
     }
 }

@@ -18,7 +18,10 @@ public class AdminApplicationsService : IAdminApplicationsService
     private readonly IExamPaymentService _paymentService;
     private readonly Lazy<IScholarshipPipelineService> _scholarshipPipeline;
 
+    private readonly IScholarshipWaitlistService _waitlist;
+
     public AdminApplicationsService(
+        IScholarshipWaitlistService waitlist,
         IAdminApplicationsRepository applicationsRepository,
         IExamScheduleRepository examScheduleRepository,
         IApplicantDocumentService documentService,
@@ -29,6 +32,7 @@ public class AdminApplicationsService : IAdminApplicationsService
         IExamPaymentService paymentService,
         IServiceProvider services)
     {
+        _waitlist = waitlist;
         _paymentService = paymentService;
         // Resolved on first use: the scholarship pipeline itself depends on this service.
         _scholarshipPipeline = new Lazy<IScholarshipPipelineService>(() => services.GetRequiredService<IScholarshipPipelineService>());
@@ -149,6 +153,7 @@ public class AdminApplicationsService : IAdminApplicationsService
         if (category == "Scholarship" && status == "Rejected")
         {
             await _scholarshipApplicationRepository.ReleaseSlotByApplicationIdAsync(applicationId, cancellationToken);
+            await _waitlist.FillFreeSlotsAsync(changedByUserId, cancellationToken);
         }
 
         var steps = await BuildStepsAsync(

@@ -36,7 +36,7 @@ public class ScholarshipApplicationRepository : IScholarshipApplicationRepositor
         {
             await EnsureNoExistingApplicationAsync(connection, transaction, userId, cancellationToken);
 
-            var reserved = await ReserveSlotAsync(connection, transaction, scholarshipId, cancellationToken);
+            var reserved = await ReserveSlotAsync(connection, transaction, scholarshipId, details.LevelApplied, cancellationToken);
 
             string scholarshipName;
             string scholarshipType;
@@ -137,11 +137,12 @@ WHERE a.ApplicationId = @ApplicationId AND s.RemainingSlots < s.TotalSlots;";
         try
         {
             const string lookupSql = @"
-SELECT a.ScholarshipId, a.Status
+SELECT a.ScholarshipId, a.Status, a.LevelApplied
 FROM dbo.ScholarshipApplications a
 WHERE a.ApplicationId = @ApplicationId;";
 
             int scholarshipId;
+            string? level;
             await using (var lookupCommand = new SqlCommand(lookupSql, connection, transaction))
             {
                 lookupCommand.Parameters.Add(new SqlParameter("@ApplicationId", SqlDbType.UniqueIdentifier) { Value = applicationId });
@@ -157,9 +158,10 @@ WHERE a.ApplicationId = @ApplicationId;";
                 }
 
                 scholarshipId = reader.GetInt32(reader.GetOrdinal("ScholarshipId"));
+                level = NullableString(reader, "LevelApplied");
             }
 
-            var reserved = await ReserveSlotAsync(connection, transaction, scholarshipId, cancellationToken)
+            var reserved = await ReserveSlotAsync(connection, transaction, scholarshipId, level, cancellationToken)
                 ?? throw new ScholarshipNotAvailableException("No remaining slots for this scholarship yet.");
 
             const string updateSql = @"
@@ -219,7 +221,7 @@ WHERE ApplicationId = @ApplicationId;";
 
         const string sql = @"
 SELECT a.ApplicationId, a.UserId, a.ScholarshipId, s.Name AS ScholarshipName, a.ScholarshipType,
-       a.GradeAverage, a.Status, a.SubmittedAt, a.LevelApplied,
+       a.GradeAverage, a.Status, a.SubmittedAt, a.LevelApplied, a.LowestGrade, a.ApplicantSignatureImage, a.GuardianSignatureImage, a.GradePeriod,
        a.ApplicantFullName, a.SchoolLastAttended, a.GuardianRole, a.GuardianName, a.GuardianContact, a.GuardianEmail,
        a.ConsentTerms, a.ConsentParticipation, a.ConsentCertification, a.ConsentedAt
 FROM dbo.ScholarshipApplications a
@@ -243,20 +245,27 @@ ORDER BY a.SubmittedAt DESC;";
 
     /// <summary>
     /// Atomically decrements RemainingSlots iff the scholarship is active
-    /// and has slots left. Returns the scholarship's (Name, Type) on
+    /// and has slots left, and the applicant's level has not reached its own
+    /// limit (if the Admin set one). Returns the scholarship's (Name, Type) on
     /// success, or null if the conditional update matched no row.
     /// </summary>
     private static async Task<(string Name, string ScholarshipType)?> ReserveSlotAsync(
-        SqlConnection connection, SqlTransaction transaction, int scholarshipId, CancellationToken cancellationToken)
+        SqlConnection connection, SqlTransaction transaction, int scholarshipId, string? level, CancellationToken cancellationToken)
     {
         const string sql = @"
 UPDATE dbo.Scholarships
 SET RemainingSlots = RemainingSlots - 1
 OUTPUT inserted.Name, inserted.ScholarshipType
-WHERE ScholarshipId = @ScholarshipId AND IsActive = 1 AND RemainingSlots > 0;";
+WHERE ScholarshipId = @ScholarshipId AND IsActive = 1 AND RemainingSlots > 0
+  AND NOT EXISTS (
+      SELECT 1 FROM dbo.ScholarshipLevelSlots l
+      WHERE l.Level = @Level
+        AND l.TotalSlots <= (SELECT COUNT(*) FROM dbo.ScholarshipApplications a WITH (UPDLOCK, HOLDLOCK)
+                             WHERE a.LevelApplied = @Level AND a.Status NOT IN (N'Waitlisted', N'Rejected') AND a.IsArchived = 0));";
 
         await using var command = new SqlCommand(sql, connection, transaction);
         command.Parameters.Add(new SqlParameter("@ScholarshipId", SqlDbType.Int) { Value = scholarshipId });
+        command.Parameters.Add(new SqlParameter("@Level", SqlDbType.NVarChar, 30) { Value = (object?)level ?? DBNull.Value });
 
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
@@ -310,14 +319,14 @@ WHERE ScholarshipId = @ScholarshipId AND IsActive = 1 AND RemainingSlots > 0;";
 INSERT INTO dbo.ScholarshipApplications
     (UserId, ScholarshipId, ScholarshipType, GradeAverage, Status,
      LevelApplied, ApplicantFullName, SchoolLastAttended, GuardianRole, GuardianName, GuardianContact, GuardianEmail,
-     ConsentTerms, ConsentParticipation, ConsentCertification, ConsentedAt)
+     ConsentTerms, ConsentParticipation, ConsentCertification, ConsentedAt, LowestGrade, ApplicantSignatureImage, GuardianSignatureImage, GradePeriod)
 OUTPUT
     inserted.ApplicationId, inserted.UserId, inserted.ScholarshipId, inserted.ScholarshipType,
     inserted.GradeAverage, inserted.Status, inserted.SubmittedAt, inserted.ConsentedAt
 VALUES
     (@UserId, @ScholarshipId, @ScholarshipType, @GradeAverage, @Status,
      @LevelApplied, @ApplicantFullName, @SchoolLastAttended, @GuardianRole, @GuardianName, @GuardianContact, @GuardianEmail,
-     @ConsentTerms, @ConsentParticipation, @ConsentCertification, SYSUTCDATETIME());";
+     @ConsentTerms, @ConsentParticipation, @ConsentCertification, SYSUTCDATETIME(), @LowestGrade, @ApplicantSignatureImage, @GuardianSignatureImage, @GradePeriod);";
 
         await using var command = new SqlCommand(sql, connection, transaction);
         command.Parameters.Add(new SqlParameter("@UserId", SqlDbType.UniqueIdentifier) { Value = userId });
@@ -353,6 +362,10 @@ VALUES
         static object Flag(bool? v) => (object?)v ?? DBNull.Value;
 
         command.Parameters.Add(new SqlParameter("@LevelApplied", SqlDbType.NVarChar, 30) { Value = Text(d.LevelApplied) });
+        command.Parameters.Add(new SqlParameter("@GradePeriod", SqlDbType.NVarChar, 40) { Value = Text(d.GradePeriod) });
+        command.Parameters.Add(new SqlParameter("@ApplicantSignatureImage", SqlDbType.NVarChar, -1) { Value = Text(d.ApplicantSignatureImage) });
+        command.Parameters.Add(new SqlParameter("@GuardianSignatureImage", SqlDbType.NVarChar, -1) { Value = Text(d.GuardianSignatureImage) });
+        command.Parameters.Add(new SqlParameter("@LowestGrade", SqlDbType.Decimal) { Precision = 3, Scale = 2, Value = (object?)d.LowestGrade ?? DBNull.Value });
         command.Parameters.Add(new SqlParameter("@ApplicantFullName", SqlDbType.NVarChar, 200) { Value = Text(d.ApplicantFullName) });
         command.Parameters.Add(new SqlParameter("@SchoolLastAttended", SqlDbType.NVarChar, 200) { Value = Text(d.SchoolLastAttended) });
         command.Parameters.Add(new SqlParameter("@GuardianRole", SqlDbType.NVarChar, 20) { Value = Text(d.GuardianRole) });
@@ -377,6 +390,7 @@ VALUES
         Details = new ScholarshipApplicationDetails
         {
             LevelApplied = NullableString(reader, "LevelApplied"),
+            LowestGrade = reader.IsDBNull(reader.GetOrdinal("LowestGrade")) ? null : reader.GetDecimal(reader.GetOrdinal("LowestGrade")),
             ApplicantFullName = NullableString(reader, "ApplicantFullName"),
             SchoolLastAttended = NullableString(reader, "SchoolLastAttended"),
             GuardianRole = NullableString(reader, "GuardianRole"),
@@ -387,6 +401,9 @@ VALUES
             ConsentParticipation = NullableBool(reader, "ConsentParticipation"),
             ConsentCertification = NullableBool(reader, "ConsentCertification"),
             ConsentedAt = reader.IsDBNull(reader.GetOrdinal("ConsentedAt")) ? null : reader.GetDateTime(reader.GetOrdinal("ConsentedAt")),
+            GradePeriod = NullableString(reader, "GradePeriod"),
+            ApplicantSignatureImage = NullableString(reader, "ApplicantSignatureImage"),
+            GuardianSignatureImage = NullableString(reader, "GuardianSignatureImage"),
         },
     };
 
