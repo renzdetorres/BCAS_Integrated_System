@@ -53,12 +53,13 @@ public class TwoStepSignInTests
     [InlineData("Applicant", true, false, true)]
     [InlineData("Applicant", false, false, true)]
     [InlineData("Applicant", true, true, true)]
-    [InlineData("Admin", true, false, true)]
-    [InlineData("Evaluator", true, false, true)]
-    [InlineData("SupportStaff", false, false, true)]
-    [InlineData("Accounting", true, false, true)]
-    [InlineData("AcademicHead", true, false, true)]
-    public async Task A_code_is_asked_of_every_account_applicants_included(string role, bool verified, bool twoStep, bool asked)
+    [InlineData("Admin", true, false, false)]
+    [InlineData("Evaluator", true, false, false)]
+    [InlineData("SupportStaff", false, false, false)]
+    [InlineData("Accounting", true, false, false)]
+    [InlineData("AcademicHead", true, false, false)]
+    [InlineData("Admin", true, true, true)]
+    public async Task A_code_is_asked_of_applicants_and_of_staff_only_if_they_turned_it_on(string role, bool verified, bool twoStep, bool asked)
     {
         var (service, _, _) = Create(new AccountSecurity(verified, twoStep));
 

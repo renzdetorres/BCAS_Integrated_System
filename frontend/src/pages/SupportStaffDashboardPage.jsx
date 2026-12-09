@@ -11,7 +11,7 @@ import "./AdminDashboardPage.css";
 // Where Support Staff do their work, in the order an applicant moves through it.
 const WORK_AREAS = [
   { to: "/support-staff/exam-permits", label: "Exam Permits", detail: "Release permits to verified applicants" },
-  { to: "/support-staff/exam-results", label: "Exam Results", detail: "Release the scores the Evaluator recorded" },
+  { to: "/support-staff/exam-results", label: "Exam Results", detail: "Encode and release exam scores" },
   { to: "/support-staff/applicants", label: "Applicant Records", detail: "Search every applicant" },
   { to: "/staff/inquiries", label: "Inquiries", detail: "Answer applicants' questions" },
 ];
@@ -61,7 +61,7 @@ export default function SupportStaffDashboardPage() {
         {
           count: dashboard.resultsToReleaseCount ?? 0,
           label: "Results to release",
-          detail: "Scores recorded by the Evaluator, waiting for you",
+          detail: "Saved scores, waiting for you to release",
           to: "/support-staff/exam-results",
         },
         {

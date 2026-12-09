@@ -13,7 +13,7 @@ This section describes what the system does today. The ticket-by-ticket notes fu
 | Retake and appeal | One request per result within 7 days, decided by the Admin. Retake requests are for a Failed result. |
 | Exam permit | Photo, verification code and QR code; staff scan it with a camera. Every permit issued is counted. |
 | Scholarships | Benefit table per level (Grade 7, Grade 11, First Year College), editable by the Admin; waitlist with automatic promotion and an optional limit per level. |
-| Accounts | Every account, applicants included, signs in with an emailed 6-digit code; a device can be remembered for 30 days (a password or email change forgets it). A new email address takes effect only after the code sent to it is entered. Signing out is remembered across restarts. Changes sent from another website are refused. |
+| Accounts | Applicants sign in with an emailed 6-digit code (the Admin and staff only if they switch it on for themselves); a device can be remembered for 30 days (a password or email change forgets it). A new email address takes effect only after the code sent to it is entered. Signing out is remembered across restarts. Changes sent from another website are refused. |
 | Reports and dashboards | Year-by-year comparison, weekly or monthly emailed summary, print / save as PDF, "Needs attention" counts per role. |
 | Announcements | Managed by Admin and Academic Head; read by every other role. |
 | Curriculum and quarters | High School applicants choose a curriculum (Regular or Science-Math); Grade 7 and Grade 11 scholarship applicants say which quarter their average is from. Both lists are edited under System Settings. |

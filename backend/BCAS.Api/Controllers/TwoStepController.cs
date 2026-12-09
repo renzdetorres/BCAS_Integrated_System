@@ -31,7 +31,7 @@ public class TwoStepController : ControllerBase
         Ok(new TwoStepSettingResponse
         {
             Enabled = (await _security.GetAsync(User.GetUserId(), cancellationToken)).TwoStepEnabled,
-            Required = TwoStepSignInService.CodeEnforced(_configuration),
+            Required = TwoStepSignInService.IsMandatoryFor(User.IsInRole("Applicant") ? "Applicant" : string.Empty, _configuration),
         });
 
     [HttpPut]

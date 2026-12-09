@@ -33,7 +33,7 @@ export default function TwoStepSettings() {
     return (
       <Card>
         <h2>Two-step sign-in</h2>
-        <p className="form-note">Required for every account: after your password, you enter a code sent to your email, unless you chose to remember the device. Changing your password forgets all remembered devices.</p>
+        <p className="form-note">Required for applicant accounts: after your password, you enter a code sent to your email, unless you chose to remember the device. Changing your password forgets all remembered devices.</p>
       </Card>
     );
   }

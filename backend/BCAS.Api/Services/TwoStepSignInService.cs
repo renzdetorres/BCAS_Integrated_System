@@ -8,9 +8,10 @@ using Microsoft.Extensions.Caching.Memory;
 namespace BCAS.Api.Services;
 
 /// <summary>
-/// The second step of signing in: a six-digit code sent by email. Every account is asked for one, applicants included.
-/// The login is held back until the code is right. (With the requirement switched off on the host, only applicants who
-/// have not yet shown that their email works, and people who turned it on, are asked.)
+/// The second step of signing in: a six-digit code sent by email. It is always asked of applicants; the Admin and staff
+/// sign in with their password alone unless they switch the code on for their own account. The login is held back until
+/// the code is right. (With the requirement switched off on the host, only applicants who have not yet shown that their
+/// email works, and people who turned it on, are asked.)
 /// </summary>
 public interface ITwoStepSignInService
 {
@@ -62,11 +63,15 @@ public class TwoStepSignInService : ITwoStepSignInService
     }
 
     /// <summary>
-    /// Whether every sign-in needs a code. It is on unless the host sets Security__SignInCode=false, the way back in if
-    /// the mail server stops working and nobody can receive a code.
+    /// Whether applicants must use a code at every sign-in. It is on unless the host sets Security__SignInCode=false, the
+    /// way back in if the mail server stops working and nobody can receive a code.
     /// </summary>
     public static bool CodeEnforced(IConfiguration configuration) =>
         !string.Equals(configuration["Security:SignInCode"], "false", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The code cannot be turned off by the account itself: applicants only, while the host has it on.</summary>
+    public static bool IsMandatoryFor(string role, IConfiguration configuration) =>
+        role == "Applicant" && CodeEnforced(configuration);
 
     private static string Key(string challengeId) => $"signin-code:{challengeId}";
     private static byte[] Hash(string code) => SHA256.HashData(Encoding.UTF8.GetBytes(code));
@@ -97,7 +102,7 @@ public class TwoStepSignInService : ITwoStepSignInService
 
         var state = await _security.GetAsync(login.User.UserId, cancellationToken);
         var unverifiedApplicant = login.User.Role == "Applicant" && !state.EmailVerified;
-        if (!unverifiedApplicant && !state.TwoStepEnabled && !CodeEnforced(_configuration))
+        if (!unverifiedApplicant && !state.TwoStepEnabled && !IsMandatoryFor(login.User.Role, _configuration))
         {
             return null;
         }
