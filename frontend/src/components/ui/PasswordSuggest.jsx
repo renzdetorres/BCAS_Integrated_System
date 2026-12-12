@@ -8,7 +8,7 @@ import "./PasswordSuggest.css";
  * fills both password boxes and shows them), and, while that password is still what is in the box, offers to
  * copy it and reminds the person to keep it, because nobody can remember it from a glance.
  */
-export default function PasswordSuggest({ inputId, person, password, onSuggest }) {
+export default function PasswordSuggest({ inputId, person, password, onSuggest, note = "Filled in below and showing. Copy it and keep it safe: you will need it to log in." }) {
   const [suggested, setSuggested] = useState("");
   const [copyState, setCopyState] = useState("idle"); // idle | copied | manual
   const copiedTimer = useRef(null);
@@ -50,7 +50,7 @@ export default function PasswordSuggest({ inputId, person, password, onSuggest }
         ) : null}
       </div>
       <p className="password-suggest-note" role="status">
-        {stillSuggested ? "Filled in below and showing. Copy it and keep it safe: you will need it to log in." : ""}
+        {stillSuggested ? note : ""}
       </p>
     </div>
   );

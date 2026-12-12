@@ -20,6 +20,8 @@ import AccountsWorkspace from "../components/accounts/AccountsWorkspace.jsx";
 import Icon from "../components/ui/Icon.jsx";
 import Modal from "../components/ui/Modal.jsx";
 import PasswordChecklist from "../components/ui/PasswordChecklist.jsx";
+import PasswordInput from "../components/ui/PasswordInput.jsx";
+import PasswordSuggest from "../components/ui/PasswordSuggest.jsx";
 import { checkPassword } from "../utils/passwordStrength.js";
 import "./ManageUsersPage.css";
 
@@ -39,13 +41,16 @@ const ROLE_HINTS = {
   Admin: "Full access, including accounts and settings.",
 };
 
-const EMPTY_STAFF_FORM = { firstName: "", lastName: "", email: "", password: "", role: STAFF_ROLES[0], department: "" };
+const EMPTY_STAFF_FORM = { firstName: "", lastName: "", email: "", password: "", confirmPassword: "", role: STAFF_ROLES[0], department: "" };
 
 /** Staff accounts are created here; applicants never are - they self-register. */
 function AddStaffModal({ onClose, onCreated }) {
   const [form, setForm] = useState(EMPTY_STAFF_FORM);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const person = { email: form.email, firstName: form.firstName, lastName: form.lastName };
 
   function setField(name, value) {
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -58,9 +63,13 @@ function AddStaffModal({ onClose, onCreated }) {
       setErrorMessage("Name and email are required.");
       return;
     }
-    const strength = checkPassword(form.password, { email: form.email, firstName: form.firstName, lastName: form.lastName });
+    const strength = checkPassword(form.password, person);
     if (strength.problem) {
       setErrorMessage(strength.problem);
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setErrorMessage("Passwords do not match.");
       return;
     }
     if (form.role === "AcademicHead" && !form.department) {
@@ -124,8 +133,43 @@ function AddStaffModal({ onClose, onCreated }) {
           <label className="ui-label" htmlFor="add-password">
             Temporary password
           </label>
-          <input placeholder="At least 8 characters" id="add-password" type="password" autoComplete="new-password" className="ui-input" value={form.password} onChange={(e) => setField("password", e.target.value)} aria-describedby="add-password-rules" />
-          <PasswordChecklist id="add-password-rules" password={form.password} person={{ email: form.email, firstName: form.firstName, lastName: form.lastName }} />
+          <PasswordInput
+            id="add-password"
+            placeholder="At least 8 characters"
+            autoComplete="new-password"
+            value={form.password}
+            onChange={(e) => setField("password", e.target.value)}
+            aria-describedby="add-password-rules"
+            shown={showPassword}
+            onToggle={() => setShowPassword((show) => !show)}
+          />
+          <PasswordSuggest
+            inputId="add-password"
+            note="Filled in and showing. Copy it and give it to the staff member so they can log in."
+            person={person}
+            password={form.password}
+            onSuggest={(suggestion) => {
+              setForm((prev) => ({ ...prev, password: suggestion, confirmPassword: suggestion }));
+              setShowPassword(true);
+              setShowConfirmPassword(true);
+              setErrorMessage(null);
+            }}
+          />
+          <PasswordChecklist id="add-password-rules" password={form.password} person={person} />
+        </div>
+        <div className="ui-field">
+          <label className="ui-label" htmlFor="add-confirm-password">
+            Confirm password
+          </label>
+          <PasswordInput
+            id="add-confirm-password"
+            placeholder="Type the password again"
+            autoComplete="new-password"
+            value={form.confirmPassword}
+            onChange={(e) => setField("confirmPassword", e.target.value)}
+            shown={showConfirmPassword}
+            onToggle={() => setShowConfirmPassword((show) => !show)}
+          />
           <p className="ui-hint">They can sign in with it right away.</p>
         </div>
         <div className="ui-field-row">

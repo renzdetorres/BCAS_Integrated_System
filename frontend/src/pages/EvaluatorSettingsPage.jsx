@@ -12,7 +12,7 @@ import SettingsSearch from "../components/ui/SettingsSearch.jsx";
 import { STAFF_ACCOUNT_ENTRIES } from "../config/settingsSearchEntries.js";
 import "./EvaluatorSettingsPage.css";
 import Skeleton from "../components/ui/Skeleton.jsx";
-import PasswordChecklist from "../components/ui/PasswordChecklist.jsx";
+import PasswordFields from "../components/ui/PasswordFields.jsx";
 import { checkPassword } from "../utils/passwordStrength.js";
 import { useSession } from "../context/SessionContext.jsx";
 
@@ -98,11 +98,6 @@ export default function EvaluatorSettingsPage() {
     } finally {
       setIsSubmitting(false);
     }
-  }
-
-  function handlePasswordChange(event) {
-    const { name, value } = event.target;
-    setPasswordForm((prev) => ({ ...prev, [name]: value }));
   }
 
   async function handlePasswordSubmit(event) {
@@ -237,48 +232,7 @@ export default function EvaluatorSettingsPage() {
           )}
 
           <form onSubmit={handlePasswordSubmit} noValidate>
-            <div className="form-row">
-              <label htmlFor="currentPassword">Current password</label>
-              <input placeholder="Enter your current password"
-                id="currentPassword"
-                name="currentPassword"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={passwordForm.currentPassword}
-                onChange={handlePasswordChange}
-              />
-            </div>
-
-            <div className="form-row">
-              <label htmlFor="newPassword">New password</label>
-              <input placeholder="At least 8 characters"
-                id="newPassword"
-                name="newPassword"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                required
-                value={passwordForm.newPassword}
-                onChange={handlePasswordChange}
-                aria-describedby="new-password-rules"
-              />
-              <PasswordChecklist id="new-password-rules" password={passwordForm.newPassword} person={{ email: session?.email }} />
-            </div>
-
-            <div className="form-row">
-              <label htmlFor="confirmNewPassword">Confirm new password</label>
-              <input placeholder="Re-enter your new password"
-                id="confirmNewPassword"
-                name="confirmNewPassword"
-                type="password"
-                autoComplete="new-password"
-                minLength={8}
-                required
-                value={passwordForm.confirmNewPassword}
-                onChange={handlePasswordChange}
-              />
-            </div>
+            <PasswordFields form={passwordForm} setForm={setPasswordForm} email={session?.email} />
 
             <button type="submit" disabled={isChangingPassword} aria-busy={isChangingPassword}>
               {isChangingPassword ? "Changing password..." : "Change Password"}
