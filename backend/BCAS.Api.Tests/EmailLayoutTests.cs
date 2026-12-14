@@ -29,6 +29,24 @@ public class EmailLayoutTests
         Assert.Contains($">{ResetLink}</a>", html);
     }
 
+    [Fact]
+    public void The_backup_link_is_kept_below_the_message_so_it_does_not_interrupt_it()
+    {
+        var html = EmailLayout.Html("Reset", ResetBody("Ana", ResetLink), Site);
+
+        Assert.True(html.IndexOf($">{ResetLink}</a>", StringComparison.Ordinal) > html.IndexOf("This link expires", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_inbox_preview_shows_the_message_and_not_the_greeting_or_the_banner()
+    {
+        var html = EmailLayout.Html("Reset", ResetBody("Ana", ResetLink), Site);
+
+        var preview = html.IndexOf("display:none", StringComparison.Ordinal);
+        Assert.InRange(preview, 0, html.IndexOf("<table", StringComparison.Ordinal));
+        Assert.Contains(">Click the link below to choose a new one:</div>", html);
+    }
+
     [Theory]
     [InlineData("https://evil.example.com/reset-password?token=x")]
     [InlineData("https://bcas.example.edu.evil.com/reset-password?token=x")]
