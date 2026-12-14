@@ -92,9 +92,6 @@
 
 .evaluator-recent-name {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-weight: 600;
   font-size: 0.875rem;
   color: var(--color-text-primary);
@@ -102,9 +99,6 @@
 
 .evaluator-recent-scholarship {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: 0.85rem;
   color: var(--color-text-secondary);
 }
@@ -147,5 +141,23 @@
   .evaluator-recent-chevron {
     grid-column: 3;
     grid-row: 1 / span 2;
+  }
+}
+
+/* Small phones: the decision goes under the name and scholarship, so neither is squeezed. */
+@media (max-width: 420px) {
+  .evaluator-recent-row {
+    grid-template-columns: minmax(0, 1fr) 16px;
+  }
+
+  .evaluator-recent-row > :nth-child(3) {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: start;
+  }
+
+  .evaluator-recent-chevron {
+    grid-column: 2;
+    grid-row: 1 / span 3;
   }
 }

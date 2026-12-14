@@ -214,9 +214,8 @@
 .accounts-table .account-email {
   display: block;
   max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 18ch;
+  overflow-wrap: anywhere;
   color: var(--color-text-secondary);
   font-size: 13px;
 }
@@ -376,7 +375,7 @@
 
 /* ---- Narrow screens: the type list becomes a row of chips above the card ---- */
 
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .accounts-shell {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -425,5 +424,16 @@
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
+  }
+}
+
+/* The account types wrap onto more lines, so all of them can be seen at once. */
+@media (max-width: 1200px) {
+  .accounts-nav {
+    overflow-x: visible;
+  }
+
+  .accounts-nav ul {
+    flex-wrap: wrap;
   }
 }

@@ -5,7 +5,7 @@ import { decide, stateOf } from "../src/utils/examScoring.js";
 import { parsePermitQr, permitQrText } from "../src/utils/permitQr.js";
 import { bestTier } from "../src/utils/scholarshipBenefits.js";
 import { cleanPhoneInput, isValidPhone } from "../src/utils/phone.js";
-import { checkPassword, isGuessable } from "../src/utils/passwordStrength.js";
+import { checkPassword, generatePassword, isGuessable, passwordStrength } from "../src/utils/passwordStrength.js";
 
 const rules = { passingScore: 75, maxRetakes: 2, totalItems: 100 };
 
@@ -55,4 +55,20 @@ test("weak passwords are refused", () => {
   assert.equal(isGuessable("password123"), true);
   assert.ok(checkPassword("tulip-River-88"));
   assert.equal(isGuessable("tulip-River-88"), false);
+});
+
+test("applicants need letters and a number, staff also need both letter cases", () => {
+  assert.equal(checkPassword("tulipriver88").ok, true);
+  assert.equal(checkPassword("tulipriver88", { staff: true }).ok, false);
+  assert.equal(checkPassword("TulipRiver88", { staff: true }).ok, true);
+  assert.equal(checkPassword("password123").ok, false);
+  assert.equal(checkPassword(generatePassword({ staff: true }), { staff: true }).ok, true);
+});
+
+test("the strength bar says weak, good or strong", () => {
+  assert.equal(passwordStrength("").level, 0);
+  assert.equal(passwordStrength("abc").level, 1);
+  assert.equal(passwordStrength("password123").label, "Weak: too easy to guess");
+  assert.equal(passwordStrength("tulipriver8").level, 2);
+  assert.equal(passwordStrength("Tulip-River-88").level, 3);
 });

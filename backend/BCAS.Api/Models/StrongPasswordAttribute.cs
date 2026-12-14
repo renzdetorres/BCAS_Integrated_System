@@ -12,10 +12,12 @@ namespace BCAS.Api.Models;
 /// What remains has to be enough to carry the password, so "Password123!" and "Qwerty12345" are refused while an
 /// ordinary mixed password is not.
 ///
-/// Before that, the password has to meet the school's written policy: at least one uppercase letter (A-Z), one
-/// lowercase letter (a-z), one number (0-9) and one special character (! @ # $ % ^ & *, or any other ASCII symbol),
-/// no spaces, and not the same as the account's email or username. The length rule (8 or more) is separate. The same rules run in the browser (frontend/src/utils/passwordStrength.js)
-/// so people see them while typing; this is the one that counts.
+/// Before that, the password has to meet the written policy. Applicants: at least one letter and one number. Staff and
+/// Admin (<see cref="Staff"/>): at least one uppercase letter (A-Z), one lowercase letter (a-z) and one number (0-9),
+/// because their accounts reach everyone's records and sign in without an emailed code. For both: no spaces, and not
+/// the same as the account's email or username. No symbol is required. The length rule (8 or more) is separate. The
+/// same rules run in the browser (frontend/src/utils/passwordStrength.js) so people see them while typing; this is
+/// the one that counts.
 /// </summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class StrongPasswordAttribute : ValidationAttribute
@@ -51,12 +53,15 @@ public sealed class StrongPasswordAttribute : ValidationAttribute
     private static readonly string[] DecodedWords = Words.Select(Decode).ToArray();
 
     private const string Message = "Choose a password that is harder to guess: this one is too common or too simple.";
+    private const string NeedsLetter = "Add at least one letter to your password.";
     private const string NeedsUppercase = "Add at least one uppercase letter (A–Z) to your password.";
     private const string NeedsLowercase = "Add at least one lowercase letter (a–z) to your password.";
     private const string NeedsNumber = "Add at least one number (0–9) to your password.";
-    private const string NeedsSpecial = "Add at least one special character (! @ # $ % ^ & *) to your password.";
     private const string NoSpaces = "Your password can't contain spaces.";
     private const string SameAsAccount = "Your password can't be the same as your email or username.";
+
+    /// <summary>Apply the staff rule (both letter cases) instead of the easier applicant one.</summary>
+    public bool Staff { get; set; }
 
     protected override ValidationResult? IsValid(object? value, ValidationContext validationContext)
     {
@@ -66,31 +71,26 @@ public sealed class StrongPasswordAttribute : ValidationAttribute
         }
 
         var owner = validationContext.ObjectInstance;
-        var problem = Check(password, Read(owner, "Email"), Read(owner, "FirstName"), Read(owner, "LastName"));
+        var problem = Check(password, Read(owner, "Email"), Read(owner, "FirstName"), Read(owner, "LastName"), Staff);
         return problem is null ? ValidationResult.Success : new ValidationResult(problem);
     }
 
     /// <summary>The first thing wrong with a password, in plain words, or null when it is acceptable.</summary>
-    public static string? Check(string password, string? email, string? firstName = null, string? lastName = null)
+    public static string? Check(string password, string? email, string? firstName = null, string? lastName = null, bool staff = false)
     {
-        if (!password.Any(c => c is >= 'A' and <= 'Z'))
+        if (staff && StaffProblem(password) is { } staffProblem)
         {
-            return NeedsUppercase;
+            return staffProblem;
         }
 
-        if (!password.Any(c => c is >= 'a' and <= 'z'))
+        if (!password.Any(char.IsAsciiLetter))
         {
-            return NeedsLowercase;
+            return NeedsLetter;
         }
 
         if (!password.Any(c => c is >= '0' and <= '9'))
         {
             return NeedsNumber;
-        }
-
-        if (!password.Any(IsSpecial))
-        {
-            return NeedsSpecial;
         }
 
         if (password.Any(char.IsWhiteSpace))
@@ -106,8 +106,19 @@ public sealed class StrongPasswordAttribute : ValidationAttribute
         return IsGuessable(password, email, firstName, lastName) ? Message : null;
     }
 
-    /// <summary>A printable ASCII character that is not a letter, a digit or a space: ! @ # $ % ^ & * and the rest.</summary>
-    private static bool IsSpecial(char c) => c is > ' ' and <= '~' && !char.IsAsciiLetterOrDigit(c);
+    /// <summary>
+    /// What a staff or Admin password needs on top of the applicant rule, or null. Reset and change requests do not
+    /// say who is asking, so <see cref="Services.AuthService"/> calls this once it knows the account's role.
+    /// </summary>
+    public static string? StaffProblem(string password)
+    {
+        if (!password.Any(c => c is >= 'A' and <= 'Z'))
+        {
+            return NeedsUppercase;
+        }
+
+        return password.Any(c => c is >= 'a' and <= 'z') ? null : NeedsLowercase;
+    }
 
     /// <summary>True when the password is the account's email address or its username (the part before the @), in any letter case.</summary>
     public static bool MatchesAccount(string password, string? email)

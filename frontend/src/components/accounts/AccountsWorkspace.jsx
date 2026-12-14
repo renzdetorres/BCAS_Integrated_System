@@ -210,7 +210,7 @@ export default function AccountsWorkspace({
             <SearchSuggest
               className="accounts-search"
               icon={<Icon name="search" size={16} className="ui-datatable-search-icon" />}
-              placeholder="Search by name or email"
+              placeholder="Search accounts"
               aria-label="Search accounts"
               value={query}
               suggestions={suggestions}

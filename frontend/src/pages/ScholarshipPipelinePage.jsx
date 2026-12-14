@@ -312,7 +312,7 @@ export default function ScholarshipPipelinePage() {
         isLoading={isLoading}
         errorMessage={errorMessage}
         emptyMessage="No scholarship applicants match this filter."
-        searchPlaceholder="Search by applicant or scholarship"
+        searchPlaceholder="Search applicants"
         filters={[
           { key: "level", label: "All levels", value: levelFilter, onChange: setLevelFilter, options: levelOptions },
           { key: "program", label: "All programs", value: programFilter, onChange: setProgramFilter, options: programOptions },

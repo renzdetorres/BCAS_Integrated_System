@@ -96,7 +96,7 @@ function CreateAnnouncementModal({ open, onClose, onCreated, createAnnouncement 
             <label className="ui-label" htmlFor="announcement-title">
               Title
             </label>
-            <input placeholder="e.g. Entrance exam schedule released"
+            <input placeholder="e.g. Exam schedule"
               id="announcement-title"
               className="ui-input"
               data-autofocus
@@ -319,7 +319,7 @@ export default function AnnouncementsManager({ api, subtitle }) {
         errorMessage={loadError}
         emptyMessage={announcements.length === 0 ? "No announcements yet. Create the first one." : "No announcements match these filters."}
         onRowClick={(row) => setViewing(row)}
-        searchPlaceholder="Search titles and messages"
+        searchPlaceholder="Search posts"
         filters={[
           {
             key: "category",

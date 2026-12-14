@@ -88,7 +88,7 @@ export function ScholarshipQualifiedReport() {
       isLoading={isLoading}
       errorMessage={errorMessage}
       emptyMessage="No applicants are qualified for the interview and essay yet."
-      searchPlaceholder="Search by applicant or scholarship"
+      searchPlaceholder="Search applicants"
       filters={[
         { key: "level", label: "All levels", value: level, onChange: setLevel, options: distinct(qualified, (row) => row.level) },
         { key: "program", label: "All programs", value: program, onChange: setProgram, options: distinct(qualified, (row) => row.department) },
@@ -123,7 +123,7 @@ export function ScholarshipGranteesReport() {
       isLoading={isLoading}
       errorMessage={errorMessage}
       emptyMessage="No grantees match these filters yet."
-      searchPlaceholder="Search by applicant or scholarship"
+      searchPlaceholder="Search applicants"
       filters={[
         { key: "level", label: "All levels", value: level, onChange: setLevel, options: distinct(grantees, (row) => row.level) },
         { key: "program", label: "All programs", value: program, onChange: setProgram, options: distinct(grantees, (row) => row.department) },

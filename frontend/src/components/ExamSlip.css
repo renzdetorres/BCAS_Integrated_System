@@ -77,7 +77,7 @@
 
 .exam-slip-ref span {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--color-text-tertiary);
 }
@@ -135,4 +135,16 @@
 
 .exam-slip-qr img {
   background: #fff;
+}
+
+/* Small phones: each permit detail sits under its label, and the header wraps. */
+@media screen and (max-width: 420px) {
+  .exam-slip-header {
+    flex-wrap: wrap;
+  }
+
+  .exam-slip-fields > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }

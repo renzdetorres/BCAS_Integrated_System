@@ -646,7 +646,7 @@ export default function AdminApplicationDetailPage() {
 
                 <div className="form-row">
                   <label htmlFor="remarks">Remarks (optional)</label>
-                  <textarea placeholder="e.g. Add a short note for the applicant"
+                  <textarea placeholder="Add a short note"
                     id="remarks"
                     name="remarks"
                     rows={3}
@@ -693,7 +693,7 @@ export default function AdminApplicationDetailPage() {
                   <form onSubmit={handleArchiveSubmit} noValidate>
                     <div className="form-row">
                       <label htmlFor="archiveReason">Reason (optional)</label>
-                      <textarea placeholder="e.g. Duplicate application, requested by the applicant"
+                      <textarea placeholder="e.g. Duplicate"
                         id="archiveReason"
                         name="archiveReason"
                         rows={2}

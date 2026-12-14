@@ -90,7 +90,7 @@ export default function AdminAuditLogsPage() {
         isLoading={isLoading}
         errorMessage={errorMessage}
         emptyMessage={logs.length === 0 ? "No activity recorded yet." : "No activity matches these filters."}
-        searchPlaceholder="Search by staff, action or details"
+        searchPlaceholder="Search the log"
         pageSize={15}
         filters={[
           {

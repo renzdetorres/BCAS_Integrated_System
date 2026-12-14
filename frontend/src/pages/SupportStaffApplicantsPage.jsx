@@ -125,7 +125,7 @@ export default function SupportStaffApplicantsPage() {
           search={{
             value: search,
             onChange: setSearch,
-            placeholder: "Search by name or email",
+            placeholder: "Search accounts",
           }}
         />
       </Card>

@@ -140,3 +140,15 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* The smallest phones: the page name takes its own line, the switch and its state sit under it. */
+@media (max-width: 380px) {
+  .role-access-row {
+    grid-template-columns: auto 1fr;
+    row-gap: 6px;
+  }
+
+  .role-access-label {
+    grid-column: 1 / -1;
+  }
+}

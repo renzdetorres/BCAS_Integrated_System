@@ -78,3 +78,12 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* Narrow screens: the filters wrap instead of scrolling sideways. */
+@media (max-width: 640px) {
+  .grantee-filters {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    overflow-x: visible;
+  }
+}

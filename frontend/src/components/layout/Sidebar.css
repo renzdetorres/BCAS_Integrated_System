@@ -69,7 +69,19 @@
   gap: 2px;
   padding: 8px 12px 20px;
   overflow-y: auto;
+  /* The scrollbar's space is kept even while there is nothing to scroll, so opening or closing a
+     dropdown never shifts the links sideways. */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+/* With a mouse, that kept space is most of the right-hand margin, so the padding beside it shrinks.
+   Touch screens draw the scrollbar over the menu and keep the full padding. */
+@media (hover: hover) and (pointer: fine) {
+  .sidebar-nav {
+    padding-right: 4px;
+  }
 }
 
 .sidebar-nav::-webkit-scrollbar-thumb {
@@ -80,16 +92,114 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-bottom: 6px;
 }
 
-/* Section labels stay quiet - sentence case, low contrast - so gold is
-   reserved for the seal, the wordmark dot and the item you are on. */
-.sidebar-group-label {
-  padding: 18px 12px 6px;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 12px;
-  font-weight: 500;
+/* A titled section is a button: only the title shows until it is opened, then its links slide out. */
+.sidebar-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--motion-fast), color var(--motion-fast);
+}
+
+.sidebar-group-toggle.is-open {
+  color: var(--color-white);
+}
+
+.sidebar-group-title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Links inside a dropdown sit a step in, so they read as belonging to it. */
+.sidebar-group-items .sidebar-link {
+  padding-left: 22px;
+}
+
+/* Long names wrap onto a second line instead of being cut off. */
+.sidebar-group-items .sidebar-link-label {
+  white-space: normal;
+}
+
+@media (pointer: coarse), (max-width: 960px) {
+  .sidebar-group-toggle {
+    min-height: 44px;
+  }
+}
+
+/* A closed section that holds the page you are on keeps a small gold dot, so the way back is never lost. */
+.sidebar-group-pip {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+}
+
+.sidebar-group-chevron {
+  flex-shrink: 0;
+  opacity: 0.6;
+  transition: transform var(--motion-fast), opacity var(--motion-fast);
+}
+
+.sidebar-group-toggle.is-open .sidebar-group-chevron {
+  transform: rotate(180deg);
+  opacity: 0.9;
+}
+
+.sidebar-group-toggle:focus-visible {
+  outline-color: var(--color-accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sidebar-group-toggle:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--color-white);
+  }
+}
+
+/* The links open by growing from 0 to their height; closed, they are also unreachable by keyboard. */
+.sidebar-group-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows var(--motion-fast), visibility 0s linear 140ms;
+}
+
+.sidebar-group-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.sidebar-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow: hidden;
+  /* Room for the focus ring, which the clipping would otherwise cut. */
+  padding: 2px;
+  margin: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-group-panel,
+  .sidebar-group-chevron {
+    transition: none;
+  }
 }
 
 .sidebar-link {

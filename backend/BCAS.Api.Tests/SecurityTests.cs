@@ -241,21 +241,52 @@ public class StrongPasswordTests
     }
 
     [Theory]
-    // One rule at a time, in the order the policy lists them.
-    [InlineData("tulip-river-88", "uppercase letter (A–Z)")]
-    [InlineData("TULIP-RIVER-88", "lowercase letter (a–z)")]
+    // Applicants: one rule at a time, in the order the policy lists them.
+    [InlineData("987-654-321", "at least one letter")]
     [InlineData("Tulip-River!!", "number (0–9)")]
-    [InlineData("TulipRiver88", "special character (! @ # $ % ^ & *)")]
     [InlineData("Tulip River-88", "can't contain spaces")]
-    [InlineData("password 123", "uppercase letter")]
-    [InlineData("12345678", "uppercase letter")]
     // Every rule met, but still one of the first passwords anyone tries.
-    [InlineData("Password123!", "harder to guess")]
-    [InlineData("Qwerty12345!", "harder to guess")]
+    [InlineData("password123", "harder to guess")]
+    [InlineData("qwerty12345", "harder to guess")]
     [InlineData("Welcome@2026", "harder to guess")]
     public void The_message_says_what_to_change(string password, string expected)
     {
         Assert.Contains(expected, StrongPasswordAttribute.Check(password, null));
+    }
+
+    [Theory]
+    [InlineData("tulipriver88")] // no capital letter and no symbol
+    [InlineData("KAPETAYO47")]
+    [InlineData("mangosunset47")]
+    public void An_applicant_needs_only_letters_and_a_number(string password)
+    {
+        Assert.Null(StrongPasswordAttribute.Check(password, "a.b@gmail.com", "A", "B"));
+    }
+
+    [Theory]
+    [InlineData("tulip-river-88", "uppercase letter (A–Z)")]
+    [InlineData("TULIP-RIVER-88", "lowercase letter (a–z)")]
+    [InlineData("Tulip-River!!", "number (0–9)")]
+    public void Staff_also_need_both_letter_cases(string password, string expected)
+    {
+        Assert.Contains(expected, StrongPasswordAttribute.Check(password, null, staff: true));
+    }
+
+    [Fact]
+    public void Staff_need_no_symbol_and_the_staff_account_request_uses_the_staff_rule()
+    {
+        Assert.Null(StrongPasswordAttribute.Check("TulipRiver88", null, staff: true));
+
+        static bool Valid(string password)
+        {
+            var request = new ProvisionStaffRequest { FirstName = "A", LastName = "B", Email = "a.b@gmail.com", Password = password, Role = "Evaluator" };
+            var results = new List<ValidationResult>();
+            Validator.TryValidateObject(request, new ValidationContext(request), results, validateAllProperties: true);
+            return !results.Any(r => r.MemberNames.Contains(nameof(ProvisionStaffRequest.Password)) || r.ErrorMessage!.Contains("password"));
+        }
+
+        Assert.True(Valid("TulipRiver88"));
+        Assert.False(Valid("tulipriver88"));
     }
 
     [Theory]

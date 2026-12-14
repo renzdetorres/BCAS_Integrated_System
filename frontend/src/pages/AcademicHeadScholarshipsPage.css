@@ -201,3 +201,11 @@
   margin: 4px 0 0;
   max-width: 220px;
 }
+
+/* Phones: one field per line, so labels and hints are readable. */
+@media (max-width: 520px) {
+  .form-row-group {
+    flex-direction: column;
+    gap: 0;
+  }
+}

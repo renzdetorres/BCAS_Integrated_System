@@ -130,7 +130,7 @@ function ScholarshipFormModal({ mode, scholarship, lockedBy, onClose, onSaved })
           <label className="ui-label" htmlFor="scholarship-name">
             Name
           </label>
-          <input placeholder="e.g. Academic Excellence Scholarship"
+          <input placeholder="e.g. Academic Excellence"
             id="scholarship-name"
             className="ui-input"
             required
@@ -147,7 +147,7 @@ function ScholarshipFormModal({ mode, scholarship, lockedBy, onClose, onSaved })
             id="scholarship-type"
             className="ui-input"
             required
-            placeholder="e.g. Academic, Athletic, Financial Aid"
+            placeholder="e.g. Athletic"
             value={form.scholarshipType}
             onChange={(e) => setField("scholarshipType", e.target.value)}
           />
@@ -379,7 +379,7 @@ export default function AdminScholarshipsPage() {
         isLoading={isLoading}
         errorMessage={loadError}
         emptyMessage={scholarships.length === 0 ? "No scholarships yet. Add the first one." : "No scholarships match these filters."}
-        searchPlaceholder="Search by name or type"
+        searchPlaceholder="Search scholarships"
         filters={[
           {
             key: "status",

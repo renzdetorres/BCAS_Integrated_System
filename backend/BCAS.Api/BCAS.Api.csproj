@@ -20,6 +20,8 @@
   <ItemGroup>
     <!-- Numbered database changes, applied once each at startup (see Data/MigrationRunner.cs). -->
     <EmbeddedResource Include="Data\Migrations\*.sql" />
+    <!-- The logo at the top of emails, sent inside each one (see Services/EmailLayout.cs). -->
+    <EmbeddedResource Include="Services\email-logo.png" LogicalName="email-logo.png" />
   </ItemGroup>
 
 </Project>

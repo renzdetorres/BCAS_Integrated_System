@@ -704,7 +704,7 @@ export default function ExamResultsPage() {
               ? "No recorded scores are waiting to be released."
               : "No applicants match this filter."
         }
-        searchPlaceholder="Search by applicant, course or scholarship"
+        searchPlaceholder="Search applicants"
         filters={[
           {
             key: "result",

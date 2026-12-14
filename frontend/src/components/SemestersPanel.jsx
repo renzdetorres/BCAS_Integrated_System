@@ -74,7 +74,7 @@ function AddSemesterModal({ open, onClose, onCreated }) {
             id="semester-name"
             className="ui-input"
             data-autofocus
-            placeholder="e.g. 1st Semester 2026-2027"
+            placeholder="e.g. 1st Semester"
             value={form.name}
             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
           />

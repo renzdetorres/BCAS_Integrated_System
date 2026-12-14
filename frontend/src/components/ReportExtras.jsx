@@ -80,7 +80,7 @@ export default function ReportExtras() {
       {years && years.length === 0 && <p className="form-note">There are no applications yet.</p>}
       {years && years.length > 0 && (
         <div className="report-years-wrap">
-          <table className="report-years">
+          <table className="report-years stack-table">
             <thead>
               <tr>
                 <th scope="col">School year</th>
@@ -95,8 +95,8 @@ export default function ReportExtras() {
               {years.map((row, index) => (
                 <tr key={row.schoolYear}>
                   <th scope="row">{row.schoolYear}</th>
-                  {COLUMNS.map(([key]) => (
-                    <td key={key}>
+                  {COLUMNS.map(([key, label]) => (
+                    <td key={key} data-label={label}>
                       {row[key]} {change(index, key)}
                     </td>
                   ))}

@@ -173,7 +173,7 @@ export default function AcademicHeadScholarshipsPage() {
                 <div className="form-row-group">
                   <div className="form-row">
                     <label htmlFor="name">Name</label>
-                    <input placeholder="e.g. Academic Excellence Scholarship"
+                    <input placeholder="e.g. Academic Excellence"
                       id="name"
                       type="text"
                       required
@@ -240,7 +240,7 @@ export default function AcademicHeadScholarshipsPage() {
               ) : scholarships.length === 0 ? (
                 <p>No scholarships yet.</p>
               ) : (
-                <table className="ah-scholarships-table">
+                <table className="ah-scholarships-table stack-table">
                   <thead>
                     <tr>
                       <th>Name / Type</th>
@@ -277,7 +277,7 @@ export default function AcademicHeadScholarshipsPage() {
                               </p>
                             )}
                           </td>
-                          <td>
+                          <td data-label="Total">
                             <input
                               className="edit-input edit-input-narrow"
                               type="number"
@@ -289,9 +289,9 @@ export default function AcademicHeadScholarshipsPage() {
                               aria-label="Total slots"
                             />
                           </td>
-                          <td>{scholarship.remainingSlots}</td>
-                          <td>{scholarship.occupiedSlots}</td>
-                          <td>
+                          <td data-label="Remaining">{scholarship.remainingSlots}</td>
+                          <td data-label="Occupied">{scholarship.occupiedSlots}</td>
+                          <td data-label="Min. grade">
                             <input
                               className="edit-input edit-input-narrow"
                               type="number"
@@ -305,7 +305,7 @@ export default function AcademicHeadScholarshipsPage() {
                               aria-label="Minimum grade average"
                             />
                           </td>
-                          <td>
+                          <td data-label="Status">
                             <StatusBadge status={scholarship.isActive ? "Active" : "Inactive"} label={scholarship.isActive ? "Active" : "Deactivated"} />
                           </td>
                           <td className="edit-actions">
@@ -328,11 +328,11 @@ export default function AcademicHeadScholarshipsPage() {
                             <span className="scholarship-name">{scholarship.name}</span>
                             <span className="scholarship-type">{scholarship.scholarshipType}</span>
                           </td>
-                          <td>{scholarship.totalSlots}</td>
-                          <td>{scholarship.remainingSlots}</td>
-                          <td>{scholarship.occupiedSlots}</td>
-                          <td>{scholarship.minimumGradeAverage ?? "—"}</td>
-                          <td>
+                          <td data-label="Total">{scholarship.totalSlots}</td>
+                          <td data-label="Remaining">{scholarship.remainingSlots}</td>
+                          <td data-label="Occupied">{scholarship.occupiedSlots}</td>
+                          <td data-label="Min. grade">{scholarship.minimumGradeAverage ?? "—"}</td>
+                          <td data-label="Status">
                             <StatusBadge status={scholarship.isActive ? "Active" : "Inactive"} label={scholarship.isActive ? "Active" : "Deactivated"} />
                           </td>
                           <td className="row-actions">

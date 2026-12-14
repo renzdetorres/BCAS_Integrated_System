@@ -159,20 +159,20 @@ export function matchesAccount(password, email) {
 const SPECIAL = /[!-/:-@[-`{-~]/; // printable ASCII that is not a letter, a digit or a space
 
 /**
- * The school's password policy, as the checklist shows it and in the order the server checks it:
- * 8 or more characters, an uppercase letter (A-Z), a lowercase letter (a-z), a number (0-9), a special
- * character (! @ # $ % ^ & *), no spaces, and not the same as the account's email or username. After those,
- * the server also refuses passwords that are common or simple (told only as a message, not a line here).
- * `person` is { email, firstName, lastName }; the email line only appears where the email is known.
+ * The password policy, as the checklist shows it and in the order the server checks it. Applicants: 8 or more
+ * characters, a letter and a number. Staff and Admin (`person.staff`): 8 or more, an uppercase letter, a lowercase
+ * letter and a number. Both: no spaces, and not the same as the account's email or username. No symbol is required.
+ * After those, the server also refuses passwords that are common or simple (told as a message, not a line here).
+ * `person` is { email, firstName, lastName, staff }; the email line only appears where the email is known.
  * Returns the lines to tick and the first thing to tell the person (null when the password is acceptable).
  */
 export function checkPassword(password, person = {}) {
   const has = {
     length: password.length >= MIN_LENGTH,
+    letter: /[A-Za-z]/.test(password),
     upper: /[A-Z]/.test(password),
     lower: /[a-z]/.test(password),
     number: /[0-9]/.test(password),
-    special: SPECIAL.test(password),
     noSpaces: !/\s/.test(password),
     notEmail: !matchesAccount(password, person.email),
   };
@@ -180,25 +180,43 @@ export function checkPassword(password, person = {}) {
 
   const rules = [
     { id: "length", label: `At least ${MIN_LENGTH} characters`, met: has.length },
-    { id: "upper", label: "An uppercase letter (A\u2013Z)", met: has.upper },
-    { id: "lower", label: "A lowercase letter (a\u2013z)", met: has.lower },
+    ...(person.staff
+      ? [
+          { id: "upper", label: "An uppercase letter (A\u2013Z)", met: has.upper },
+          { id: "lower", label: "A lowercase letter (a\u2013z)", met: has.lower },
+        ]
+      : [{ id: "letter", label: "A letter", met: has.letter }]),
     { id: "number", label: "A number (0\u20139)", met: has.number },
-    { id: "special", label: "A special character (! @ # $ % ^ & *)", met: has.special },
     { id: "spaces", label: "No spaces", met: has.noSpaces },
     ...(knowsEmail ? [{ id: "email", label: "Not the same as your email", met: has.notEmail }] : []),
   ];
 
   let problem = null;
   if (!has.length) problem = `Password must be at least ${MIN_LENGTH} characters long.`;
-  else if (!has.upper) problem = "Add at least one uppercase letter (A\u2013Z) to your password.";
-  else if (!has.lower) problem = "Add at least one lowercase letter (a\u2013z) to your password.";
+  else if (person.staff && !has.upper) problem = "Add at least one uppercase letter (A\u2013Z) to your password.";
+  else if (person.staff && !has.lower) problem = "Add at least one lowercase letter (a\u2013z) to your password.";
+  else if (!has.letter) problem = "Add at least one letter to your password.";
   else if (!has.number) problem = "Add at least one number (0\u20139) to your password.";
-  else if (!has.special) problem = "Add at least one special character (! @ # $ % ^ & *) to your password.";
   else if (!has.noSpaces) problem = "Your password can't contain spaces.";
   else if (!has.notEmail) problem = "Your password can't be the same as your email or username.";
   else if (isGuessable(password, person)) problem = "Choose a password that is harder to guess: this one is too common or too simple.";
 
   return { ok: problem === null, problem, rules };
+}
+
+/**
+ * For the strength bar: 0 nothing typed, 1 weak (would be refused), 2 good, 3 strong. Strong takes two of: 12 or
+ * more characters, both letter cases, a symbol. It only informs; checkPassword decides what is accepted.
+ */
+export function passwordStrength(password, person = {}) {
+  if (!password) return { level: 0, label: "" };
+  const { ok, rules } = checkPassword(password, person);
+  if (!ok) {
+    const onlyGuessable = rules.every((rule) => rule.met);
+    return { level: 1, label: onlyGuessable ? "Weak: too easy to guess" : "Weak" };
+  }
+  const extras = [password.length >= 12, /[a-z]/.test(password) && /[A-Z]/.test(password), SPECIAL.test(password)].filter(Boolean).length;
+  return extras >= 2 ? { level: 3, label: "Strong" } : { level: 2, label: "Good" };
 }
 
 // ---- Suggested passwords ---------------------------------------------------------------------------------

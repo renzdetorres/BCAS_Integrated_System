@@ -139,7 +139,7 @@ function ReservationModal({ reservation, onClose, onSaved }) {
             type="text"
             className="ui-input"
             maxLength={500}
-            placeholder="Optional, e.g. official receipt number"
+            placeholder="Receipt number"
             value={remarks}
             onChange={(event) => setRemarks(event.target.value)}
           />
@@ -253,7 +253,7 @@ export default function AdminReservationsPage() {
         errorMessage={loadError}
         emptyMessage={reservations.length === 0 ? "No approved admission applications yet." : "No reservations match these filters."}
         onRowClick={(row) => setViewing(row)}
-        searchPlaceholder="Search by applicant, email or course"
+        searchPlaceholder="Search applicants"
         filters={[
           {
             key: "status",

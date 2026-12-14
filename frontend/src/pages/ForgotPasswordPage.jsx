@@ -76,7 +76,7 @@ export default function ForgotPasswordPage() {
                 <label htmlFor="email">Email</label>
                 <div className="input-with-icon">
                   <Icon name="mail" size={18} className="input-icon" />
-                  <input placeholder="Enter your email address"
+                  <input placeholder="Your email"
                     id="email"
                     name="email"
                     type="email"

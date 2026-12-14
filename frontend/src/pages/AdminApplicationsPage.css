@@ -8,12 +8,11 @@
   color: var(--color-text-primary);
 }
 
-/* One line each, ending in "…" (the full text is the tooltip) rather than breaking mid-word. */
+/* The whole address is shown, wrapping inside a column wide enough to read. */
 .admin-applications-email {
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 18ch;
+  overflow-wrap: anywhere;
   color: var(--color-text-secondary);
   font-size: 12.5px;
 }

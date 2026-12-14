@@ -109,9 +109,8 @@
   font-size: 12.5px;
   font-weight: 400;
   color: var(--color-text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 18ch;
+  overflow-wrap: anywhere;
 }
 
 @media (min-width: 721px) {

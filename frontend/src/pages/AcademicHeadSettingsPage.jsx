@@ -113,7 +113,7 @@ export default function AcademicHeadSettingsPage() {
       setPasswordError("New passwords do not match.");
       return;
     }
-    const strength = checkPassword(passwordForm.newPassword, { email: session?.email });
+    const strength = checkPassword(passwordForm.newPassword, { email: session?.email, staff: true });
     if (strength.problem) {
       setPasswordError(strength.problem);
       return;
@@ -193,7 +193,7 @@ export default function AcademicHeadSettingsPage() {
 
             <div className="form-row">
               <label htmlFor="email">Email</label>
-              <input placeholder="Enter your email address" id="email" name="email" type="email" required value={form.email} onChange={handleChange} />
+              <input placeholder="Your email" id="email" name="email" type="email" required value={form.email} onChange={handleChange} />
             </div>
 
             {emailChanged && codeAsked && (
@@ -206,7 +206,7 @@ export default function AcademicHeadSettingsPage() {
               <div className="form-row">
                 <label htmlFor="emailCurrentPassword">Current password (needed to change your email)</label>
                 <input
-                  placeholder="Enter your current password"
+                  placeholder="Current password"
                   id="emailCurrentPassword"
                   name="emailCurrentPassword"
                   type="password"
@@ -240,7 +240,7 @@ export default function AcademicHeadSettingsPage() {
           )}
 
           <form onSubmit={handlePasswordSubmit} noValidate>
-            <PasswordFields form={passwordForm} setForm={setPasswordForm} email={session?.email} />
+            <PasswordFields form={passwordForm} setForm={setPasswordForm} email={session?.email} staff />
 
             <button type="submit" disabled={isChangingPassword} aria-busy={isChangingPassword}>
               {isChangingPassword ? "Changing password..." : "Change Password"}

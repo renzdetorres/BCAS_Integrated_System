@@ -192,7 +192,7 @@ export default function EvaluatorDashboardPage() {
         columns={columns}
         rows={rows}
         getRowKey={(row) => row.applicationId}
-        searchPlaceholder="Search by applicant or scholarship"
+        searchPlaceholder="Search applicants"
         isLoading={isLoading}
         errorMessage={errorMessage}
         emptyMessage={stageFilter === "all" ? "No scholarship applications are waiting for screening." : "Nothing matches this filter."}

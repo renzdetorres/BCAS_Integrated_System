@@ -150,7 +150,7 @@ function ApplicationSearch() {
         suggestions={suggestions}
         onChange={setTerm}
         onSelect={go}
-        placeholder="Search applicants by name or email..."
+        placeholder="Search applicants"
         aria-label="Search applicants by name or email"
       />
     </form>

@@ -19,7 +19,7 @@ public class ProvisionStaffRequest
 
     [Required]
     [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must be at least 8 characters long.")]
-    [StrongPassword]
+    [StrongPassword(Staff = true)]
     public string Password { get; set; } = string.Empty;
 
     /// <summary>

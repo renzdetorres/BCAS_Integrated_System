@@ -151,7 +151,7 @@ export default function RegisterPage() {
                 <label htmlFor="email">Email</label>
                 <div className="input-with-icon">
                   <Icon name="mail" size={18} className="input-icon" />
-                  <input placeholder="Enter your email address"
+                  <input placeholder="Your email"
                     id="email"
                     name="email"
                     type="email"
@@ -167,7 +167,7 @@ export default function RegisterPage() {
                 <label htmlFor="password">Password</label>
                 <div className="input-with-icon has-toggle">
                   <Icon name="lock" size={18} className="input-icon" />
-                  <input placeholder="At least 8 characters"
+                  <input placeholder="8 or more"
                     id="password"
                     name="password"
                     type={showPassword ? "text" : "password"}
@@ -209,7 +209,7 @@ export default function RegisterPage() {
                 <label htmlFor="confirmPassword">Confirm password</label>
                 <div className="input-with-icon has-toggle">
                   <Icon name="lock" size={18} className="input-icon" />
-                  <input placeholder="Re-enter your password"
+                  <input placeholder="Type it again"
                     id="confirmPassword"
                     name="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}

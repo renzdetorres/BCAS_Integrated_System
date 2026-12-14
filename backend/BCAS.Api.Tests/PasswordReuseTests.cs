@@ -106,6 +106,31 @@ public class PasswordReuseTests
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)));
     }
 
+    [Theory]
+    [InlineData("Applicant", true)]
+    [InlineData("Evaluator", false)]
+    [InlineData("Admin", false)]
+    public async Task Only_an_applicant_may_reset_to_a_password_with_one_letter_case(string role, bool allowed)
+    {
+        var fixture = new Fixture();
+        fixture.User.RoleName = role;
+
+        var reset = () => fixture.Service.ResetPasswordAsync(RawToken, "tulipriver88");
+
+        if (allowed)
+        {
+            await reset();
+            Assert.NotNull(fixture.SavedHash);
+        }
+        else
+        {
+            var ex = await Assert.ThrowsAsync<StaffPasswordRuleException>(reset);
+            Assert.Contains("uppercase letter", ex.Message);
+            Assert.Null(fixture.SavedHash);
+            Assert.False(fixture.TokenUsed);
+        }
+    }
+
     [Fact]
     public async Task Reset_to_the_current_password_is_refused_and_nothing_is_saved()
     {

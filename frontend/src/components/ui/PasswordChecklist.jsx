@@ -1,17 +1,30 @@
 import Icon from "./Icon.jsx";
-import { checkPassword } from "../../utils/passwordStrength.js";
+import { checkPassword, passwordStrength } from "../../utils/passwordStrength.js";
 import "./PasswordChecklist.css";
 
 /**
- * What a new password needs, ticking off as the person types. The server also refuses common or simple
+ * How strong a new password is (a bar) and what it needs (a list), updating as the person types. The server also refuses common or simple
  * passwords; that is told in the message on submit, not as a line here.
- * `person` is { email, firstName, lastName } where the form has them: a password built from those is refused.
+ * `person` is { email, firstName, lastName, staff } where the form has them: a password built from the person's own
+ * details is refused, and `staff` asks for the staff rule.
  */
 export default function PasswordChecklist({ id, password, person }) {
   const { rules } = checkPassword(password, person);
   const started = password.length > 0;
+  const { level, label } = passwordStrength(password, person);
 
   return (
+    <>
+    <div className="password-strength" data-level={level}>
+      <span className="password-strength-track" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="password-strength-label" role="status">
+        {label ? `Password strength: ${label}` : ""}
+      </span>
+    </div>
     <ul id={id} className="password-rules" aria-label="Password requirements">
       {rules.map((rule) => {
         const state = !started ? "" : rule.met ? " is-met" : " is-unmet";
@@ -28,5 +41,6 @@ export default function PasswordChecklist({ id, password, person }) {
         );
       })}
     </ul>
+    </>
   );
 }

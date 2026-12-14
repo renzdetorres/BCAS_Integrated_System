@@ -241,7 +241,7 @@ export default function LoginPage() {
                 <label htmlFor="email" className="login-label">Email</label>
                 <div className="input-with-icon">
                   <Icon name="mail" size={18} className="input-icon" />
-                  <input placeholder="Enter your email address"
+                  <input placeholder="Your email"
                     id="email"
                     name="email"
                     type="email"
@@ -257,7 +257,7 @@ export default function LoginPage() {
                 <label htmlFor="password" className="login-label">Password</label>
                 <div className="input-with-icon has-toggle">
                   <Icon name="lock" size={18} className="input-icon" />
-                  <input placeholder="Enter your password"
+                  <input placeholder="Your password"
                     id="password"
                     name="password"
                     ref={passwordRef}

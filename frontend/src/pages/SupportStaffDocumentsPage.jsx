@@ -412,7 +412,7 @@ export default function SupportStaffDocumentsPage() {
                 ? "This applicant hasn't uploaded any documents yet."
                 : "No documents have been uploaded yet."
           }
-          searchPlaceholder="Search by name or email"
+          searchPlaceholder="Search accounts"
           onRowClick={(group) => setOpenUserId(group.userId)}
           footerNote={
             applicantsToReview > 0

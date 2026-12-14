@@ -57,7 +57,7 @@ function LevelSlots({ onChanged }) {
         </p>
       )}
       <div className="scholarship-slots-scroll">
-        <table className="scholarship-slots-table">
+        <table className="scholarship-slots-table stack-table">
           <thead>
             <tr>
               <th>Level</th>
@@ -71,10 +71,10 @@ function LevelSlots({ onChanged }) {
             {levels.map((row) => (
               <tr key={row.level}>
                 <td>{row.level}</td>
-                <td>{row.applicants}</td>
-                <td>{row.taken}</td>
-                <td>{row.waiting}</td>
-                <td>
+                <td data-label="Applicants">{row.applicants}</td>
+                <td data-label="Taken">{row.taken}</td>
+                <td data-label="Waiting">{row.waiting}</td>
+                <td data-label="Limit">
                   {canEdit ? (
                     <span className="scholarship-level-limit">
                       <input
@@ -99,9 +99,9 @@ function LevelSlots({ onChanged }) {
           <tfoot>
             <tr>
               <th scope="row">Total</th>
-              <th>{levels.reduce((sum, row) => sum + row.applicants, 0)}</th>
-              <th>{levels.reduce((sum, row) => sum + row.taken, 0)}</th>
-              <th>{levels.reduce((sum, row) => sum + row.waiting, 0)}</th>
+              <th data-label="Applicants">{levels.reduce((sum, row) => sum + row.applicants, 0)}</th>
+              <th data-label="Taken">{levels.reduce((sum, row) => sum + row.taken, 0)}</th>
+              <th data-label="Waiting">{levels.reduce((sum, row) => sum + row.waiting, 0)}</th>
               <th />
             </tr>
           </tfoot>
@@ -151,7 +151,7 @@ export default function ScholarshipSlotsPage() {
         {isLoading ? (
           <Skeleton variant="table" />
         ) : (
-          <table className="scholarship-slots-table">
+          <table className="scholarship-slots-table stack-table">
             <thead>
               <tr>
                 <th>Scholarship</th>
@@ -167,14 +167,14 @@ export default function ScholarshipSlotsPage() {
               {slots.map((scholarship) => (
                 <tr key={scholarship.scholarshipId}>
                   <td>{scholarship.name}</td>
-                  <td>{scholarship.scholarshipType}</td>
-                  <td>
+                  <td data-label="Type">{scholarship.scholarshipType}</td>
+                  <td data-label="Status">
                     <StatusBadge status={scholarship.isActive ? "Active" : "Inactive"} />
                   </td>
-                  <td>{scholarship.occupiedSlots}</td>
-                  <td>{scholarship.remainingSlots}</td>
-                  <td>{scholarship.totalSlots}</td>
-                  <td>{scholarship.waiting}</td>
+                  <td data-label="Occupied">{scholarship.occupiedSlots}</td>
+                  <td data-label="Available">{scholarship.remainingSlots}</td>
+                  <td data-label="Total">{scholarship.totalSlots}</td>
+                  <td data-label="Waiting">{scholarship.waiting}</td>
                 </tr>
               ))}
             </tbody>

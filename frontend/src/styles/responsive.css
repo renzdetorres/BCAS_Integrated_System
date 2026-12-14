@@ -11,12 +11,18 @@ canvas {
   max-width: 100%;
 }
 
-/* Long words/emails/IDs must wrap instead of widening the page. */
+/* A long word, email or ID breaks only when it cannot fit on a line of its own. (`anywhere` also let columns
+   shrink to a few letters, which split ordinary words in two.) Emails, which have no spaces and are often wider
+   than their column, opt in to `anywhere` below. */
 .app-layout-content,
 .ui-card,
 .ui-modal {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   min-width: 0;
+}
+
+[class*="email"]:not(input, button, a, .btn, [class*="-form"], [class*="settings"], [class*="hint"], [class*="missing"]) {
+  overflow-wrap: anywhere;
 }
 
 /* Flex/grid children may shrink below their content width. */
@@ -277,4 +283,110 @@ table {
    instead of floating above it while the drawer is open (layer 35; the drawer itself is 40). */
 .dash-fab {
   z-index: 30;
+}
+
+/* Phones: a table marked .stack-table shows each row as a small card, with the column name (data-label) beside
+   each value, instead of squeezing many columns into a narrow screen. A cell without data-label is the row's title. */
+@media (max-width: 600px), (min-width: 961px) and (max-width: 1180px) {
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tfoot,
+  .stack-table tr,
+  .stack-table td,
+  .stack-table th {
+    display: block;
+  }
+
+  .stack-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .stack-table tr {
+    margin-bottom: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .stack-table td,
+  .stack-table th {
+    padding: 4px 0;
+    border: 0;
+    text-align: left;
+  }
+
+  .stack-table td[data-label],
+  .stack-table th[data-label] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+  }
+
+  .stack-table [data-label]::before {
+    content: attr(data-label);
+    color: var(--color-text-secondary);
+    font-weight: 600;
+  }
+
+  .stack-table td:empty,
+  .stack-table th:empty {
+    display: none;
+  }
+}
+
+:where(.ui-datatable-table) :where(th, td) {
+  position: relative;
+}
+
+/* A table ignores a 1px width, so a screen-reader-only table has to be a block to stay hidden in place. */
+table.visually-hidden {
+  display: block;
+}
+
+/* Phones: standalone links get a finger-sized height. */
+@media (pointer: coarse), (max-width: 640px) {
+  .input-group-aside-link,
+  .admin-app-detail-back-link,
+  .exam-schedule-confirmed > a,
+  .dash-figure-note > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+  }
+}
+
+/* Small phones: a long status wraps inside its badge instead of pushing the card wider than the screen. */
+@media (max-width: 420px) {
+  span.status-badge {
+    white-space: normal;
+    text-align: left;
+  }
+
+  .analytics-year-pick,
+  .analytics-year-pick select {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Small phones: hint text inside a box is a little smaller so it is not cut off. What you type stays 16px. */
+@media (max-width: 414px) {
+  input::placeholder {
+    font-size: 14px;
+  }
+}
+
+/* Laptops: a little less space between table columns, so wide tables fit. */
+@media (min-width: 1181px) and (max-width: 1400px) {
+  .ui-datatable-table th,
+  .ui-datatable-table td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
 }

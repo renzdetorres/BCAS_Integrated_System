@@ -107,7 +107,7 @@ export default function AdminAdmissionSlotsPage() {
             {categories.map(([category, levels]) => (
               <section key={category} className="admission-slots-group">
                 <h2 className="admission-slots-category">{category}</h2>
-                <table className="admission-slots-table">
+                <table className="admission-slots-table stack-table">
                   <thead>
                     <tr>
                       <th>Level</th>
@@ -121,7 +121,7 @@ export default function AdminAdmissionSlotsPage() {
                     {levels.map((row) => (
                       <tr key={keyOf(row)}>
                         <td>{row.level}</td>
-                        <td>
+                        <td data-label="Slots">
                           <input
                             className="admission-slots-input"
                             type="text"
@@ -132,9 +132,9 @@ export default function AdminAdmissionSlotsPage() {
                             onChange={(event) => setValues((prev) => ({ ...prev, [keyOf(row)]: event.target.value }))}
                           />
                         </td>
-                        <td>{row.taken}</td>
-                        <td>{row.remaining == null ? "—" : row.remaining}</td>
-                        <td>
+                        <td data-label="Taken">{row.taken}</td>
+                        <td data-label="Remaining">{row.remaining == null ? "—" : row.remaining}</td>
+                        <td data-label="Status">
                           <SlotState row={row} />
                         </td>
                       </tr>

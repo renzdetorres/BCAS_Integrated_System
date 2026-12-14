@@ -88,7 +88,7 @@
   position: relative;
   margin: 18px 0 0;
   padding-top: 18px;
-  font-size: clamp(11.5px, 0.85vw, 13px);
+  font-size: clamp(12px, 0.85vw, 13px);
   font-style: italic;
   line-height: 1.55;
   color: rgba(255, 255, 255, 0.95);

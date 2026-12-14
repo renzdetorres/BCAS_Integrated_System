@@ -369,7 +369,7 @@ export default function AdminExamPermitsPage() {
         isLoading={isLoading}
         errorMessage={loadError}
         emptyMessage={permits.length === 0 ? "No applicant has picked an exam schedule yet." : "No permits match these filters."}
-        searchPlaceholder="Search by applicant, email or permit number"
+        searchPlaceholder="Search applicants"
         filters={[
           {
             key: "status",

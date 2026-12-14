@@ -127,7 +127,7 @@ export default function ResetPasswordPage() {
                 <label htmlFor="newPassword">New password</label>
                 <div className="input-with-icon has-toggle">
                   <Icon name="lock" size={18} className="input-icon" />
-                  <input placeholder="At least 8 characters"
+                  <input placeholder="8 or more"
                     id="newPassword"
                     name="newPassword"
                     type={showPassword ? "text" : "password"}
@@ -157,7 +157,7 @@ export default function ResetPasswordPage() {
                 <label htmlFor="confirmPassword">Confirm new password</label>
                 <div className="input-with-icon has-toggle">
                   <Icon name="lock" size={18} className="input-icon" />
-                  <input placeholder="Re-enter your password"
+                  <input placeholder="Type it again"
                     id="confirmPassword"
                     name="confirmPassword"
                     type={showConfirmPassword ? "text" : "password"}

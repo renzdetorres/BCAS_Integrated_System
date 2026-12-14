@@ -17,10 +17,12 @@ public class SmtpEmailSender : IEmailSender
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(20);
 
     private readonly SmtpOptions _options;
+    private readonly string? _siteUrl;
 
-    public SmtpEmailSender(IOptions<SmtpOptions> options)
+    public SmtpEmailSender(IOptions<SmtpOptions> options, IOptions<FrontendOptions> frontend)
     {
         _options = options.Value;
+        _siteUrl = frontend.Value.BaseUrl;
     }
 
     public async Task SendAsync(string toAddress, string subject, string body, CancellationToken cancellationToken = default)
@@ -29,7 +31,7 @@ public class SmtpEmailSender : IEmailSender
         message.From.Add(new MailboxAddress(_options.FromName, _options.FromAddress));
         message.To.Add(MailboxAddress.Parse(toAddress));
         message.Subject = subject;
-        message.Body = new TextPart("plain") { Text = body };
+        message.Body = EmailLayout.Build(subject, body, _siteUrl);
 
         using var client = new SmtpClient { Timeout = (int)Timeout.TotalMilliseconds };
 

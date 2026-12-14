@@ -116,7 +116,7 @@
   color: var(--color-status-red-text);
   font-weight: 700;
 }
-.documents-format { font-weight: 500; color: var(--color-text-secondary); font-size: 0.85em; }
+.documents-format { font-weight: 500; color: var(--color-text-secondary); font-size: max(12px, 0.875em); }
 
 .documents-view-link {
   padding: 0;

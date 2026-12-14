@@ -93,7 +93,7 @@ export default function ScholarshipPipelineReport() {
         isLoading={isLoading}
         errorMessage={errorMessage}
         emptyMessage="No scholarship applicants match these filters."
-        searchPlaceholder="Search by applicant or scholarship"
+        searchPlaceholder="Search applicants"
         filters={[
           { key: "level", label: "All levels", value: level, onChange: setLevel, options: LEVELS.map((value) => ({ value, label: value })) },
           { key: "exam", label: "All exam statuses", value: exam, onChange: setExam, options: EXAM_STATUSES.map((value) => ({ value, label: value })) },

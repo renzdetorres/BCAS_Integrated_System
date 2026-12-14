@@ -1,29 +1,26 @@
 import { DEPARTMENT_OPTIONS } from "./departments.js";
 
 // Sidebar nav per role, grouped by actual area of work (not alphabetically),
-// built strictly from routes already registered in App.jsx. Groups exist only
-// where a role has enough distinct areas to benefit from them - a 3-item role
-// stays flat rather than forcing an artificial section.
+// built strictly from routes already registered in App.jsx. A group with a
+// section title is a dropdown; a page that stands alone has no title and is a
+// plain link. These items are also the page keys Role Access blocks (see
+// config/access.js), so removing one here changes what can be blocked.
 export const NAV_ITEMS_BY_ROLE = {
   Applicant: [
-    {
-      section: null,
-      items: [{ to: "/portal", label: "Dashboard", icon: "home", end: true }],
-    },
+    { section: null, items: [{ to: "/portal", label: "Dashboard", icon: "home", end: true }] },
     {
       section: "My Application",
+      icon: "doc",
       items: [
         { to: "/applications", label: "Admission Application", icon: "doc" },
         { to: "/applications/history", label: "Application History", icon: "history" },
         { to: "/application-tracking", label: "Tracking & Documents", icon: "track" },
       ],
     },
-    {
-      section: "Scholarship",
-      items: [{ to: "/scholarships", label: "Scholarship Application", icon: "award" }],
-    },
+    { section: null, items: [{ to: "/scholarships", label: "Scholarship Application", icon: "award" }] },
     {
       section: "Entrance Exam",
+      icon: "calendar",
       items: [
         { to: "/payment", label: "Payment", icon: "clipboard" },
         { to: "/exam-schedule", label: "Exam Schedule", icon: "calendar" },
@@ -31,12 +28,10 @@ export const NAV_ITEMS_BY_ROLE = {
         { to: "/exam-result", label: "Exam Result", icon: "chart" },
       ],
     },
+    { section: null, items: [{ to: "/interview", label: "Interview & Result", icon: "users" }] },
     {
-      section: "Admission Result",
-      items: [{ to: "/interview", label: "Interview & Result", icon: "users" }],
-    },
-    {
-      section: null,
+      section: "Communications",
+      icon: "message",
       items: [
         { to: "/announcements", label: "Announcements", icon: "bell" },
         { to: "/inquiries", label: "Inquiries", icon: "message" },
@@ -44,16 +39,14 @@ export const NAV_ITEMS_BY_ROLE = {
     },
   ],
   Admin: [
-    {
-      section: "Overview",
-      items: [{ to: "/portal", label: "Dashboard", icon: "grid", end: true }],
-    },
+    { section: null, items: [{ to: "/portal", label: "Dashboard", icon: "grid", end: true }] },
     {
       // Each department opens the Applications list filtered to it. `query`
       // makes the link active only while that filter is applied (see
       // Sidebar's isItemActive), so it never double-highlights with
       // Applications itself.
-      section: "Academic Categories",
+      section: "Departments",
+      icon: "bookmark",
       variant: "categories",
       items: DEPARTMENT_OPTIONS.map((department) => ({
         to: "/admin/applications",
@@ -62,28 +55,42 @@ export const NAV_ITEMS_BY_ROLE = {
       })),
     },
     {
-      section: "Admission Management",
+      section: "Admissions",
+      icon: "doc",
       items: [
         { to: "/admin/applications", label: "Applications", icon: "doc" },
+        { to: "/admin/applicant-records", label: "Applicant Records", icon: "users" },
+        { to: "/admin/reservations", label: "Reservations", icon: "bookmark" },
+        { to: "/admin/admission-slots", label: "Admission Slots", icon: "bookmark" },
+        { to: "/admin/payments", label: "Payments", icon: "clipboard" },
+        { to: "/admin/records", label: "Records", icon: "clipboard" },
+        { to: "/admin/archive", label: "Archives", icon: "archive" },
+      ],
+    },
+    {
+      section: "Documents",
+      icon: "folder",
+      items: [
         { to: "/admin/document-verification", label: "Document Verification", icon: "folder" },
         { to: "/admin/document-archive", label: "Document Archive", icon: "archive" },
         { to: "/admin/documents", label: "Document Log", icon: "history" },
-        { to: "/admin/payments", label: "Payments", icon: "clipboard" },
-        { to: "/admin/admission-slots", label: "Admission Slots", icon: "bookmark" },
+      ],
+    },
+    {
+      section: "Entrance Exam",
+      icon: "calendar",
+      items: [
         { to: "/admin/exam-schedules", label: "Exam Schedules", icon: "calendar" },
         { to: "/admin/exam-permits", label: "Exam Permits", icon: "ticket" },
         { to: "/admin/exam-roster", label: "Exam Roster", icon: "clipboard" },
         { to: "/admin/exam-results", label: "Exam Results", icon: "chart" },
         { to: "/admin/exam-requests", label: "Retake & Appeals", icon: "send" },
         { to: "/admin/interviews", label: "Interviews & Results", icon: "users" },
-        { to: "/admin/reservations", label: "Reservations", icon: "bookmark" },
-        { to: "/admin/applicant-records", label: "Applicant Records", icon: "users" },
-        { to: "/admin/records", label: "Records", icon: "clipboard" },
-        { to: "/admin/archive", label: "Archives", icon: "archive" },
       ],
     },
     {
       section: "Scholarships",
+      icon: "award",
       items: [
         { to: "/admin/scholarships", label: "Scholarships", icon: "award" },
         { to: "/admin/scholarship-slots", label: "Scholarship Slots", icon: "award" },
@@ -93,14 +100,15 @@ export const NAV_ITEMS_BY_ROLE = {
     },
     {
       section: "Communications",
+      icon: "message",
       items: [
         { to: "/admin/announcements", label: "Announcements", icon: "bell" },
         { to: "/staff/inquiries", label: "Inquiries", icon: "message" },
-        { to: "/announcements", label: "Announcements", icon: "bell" },
       ],
     },
     {
       section: "Reports",
+      icon: "chart",
       items: [
         { to: "/admin/analytics", label: "Analytics", icon: "trend-up" },
         { to: "/admin/reports", label: "Reports", icon: "chart" },
@@ -108,6 +116,7 @@ export const NAV_ITEMS_BY_ROLE = {
     },
     {
       section: "Administration",
+      icon: "settings",
       items: [
         { to: "/admin/users", label: "Account Management", icon: "users" },
         { to: "/admin/audit-logs", label: "Activity Log", icon: "history" },
@@ -116,80 +125,71 @@ export const NAV_ITEMS_BY_ROLE = {
     },
   ],
   Evaluator: [
+    { section: null, items: [{ to: "/portal", label: "Dashboard", icon: "grid", end: true }] },
     {
-      section: "Overview",
-      items: [{ to: "/portal", label: "Dashboard", icon: "grid", end: true }],
-    },
-    {
-      section: "Admission Management",
+      section: "Admissions",
+      icon: "doc",
       items: [
         { to: "/evaluator/applications", label: "Applications", icon: "doc" },
-        { to: "/evaluator/documents", label: "Document Verification", icon: "folder" },
-        { to: "/evaluator/documents/archive", label: "Document Archive", icon: "archive" },
         { to: "/evaluator/exam-results", label: "Exam Results", icon: "chart" },
       ],
     },
     {
+      section: "Documents",
+      icon: "folder",
+      items: [
+        { to: "/evaluator/documents", label: "Document Verification", icon: "folder" },
+        { to: "/evaluator/documents/archive", label: "Document Archive", icon: "archive" },
+      ],
+    },
+    {
       section: "Scholarships",
+      icon: "award",
       items: [
         { to: "/evaluator/scholarship-screening", label: "Screening", icon: "clipboard" },
         { to: "/evaluator/scholarship-slots", label: "Scholarship Slots", icon: "award" },
         { to: "/evaluator/scholarship-pipeline", label: "Scholarship Grantees", icon: "chart" },
       ],
     },
-    {
-      section: "Communications",
-      items: [{ to: "/announcements", label: "Announcements", icon: "bell" }],
-    },
+    { section: null, items: [{ to: "/announcements", label: "Announcements", icon: "bell" }] },
   ],
   AcademicHead: [
+    { section: null, items: [{ to: "/portal", label: "Dashboard", icon: "home", end: true }] },
+    { section: null, items: [{ to: "/academic-head/interviews", label: "Interviews & Results", icon: "users" }] },
     {
-      section: null,
-      items: [{ to: "/portal", label: "Dashboard", icon: "home", end: true }],
-    },
-    {
-      section: "Oversight",
+      section: "Scholarships",
+      icon: "award",
       items: [
-        { to: "/academic-head/interviews", label: "Interviews & Results", icon: "users" },
         { to: "/academic-head/scholarships", label: "Scholarships", icon: "award" },
         { to: "/academic-head/scholarship-pipeline", label: "Exam & Grantees", icon: "chart" },
-        { to: "/academic-head/announcements", label: "Announcements", icon: "bell" },
-        { to: "/academic-head/reports", label: "Reports", icon: "chart" },
       ],
     },
+    { section: null, items: [{ to: "/academic-head/announcements", label: "Announcements", icon: "bell" }] },
+    { section: null, items: [{ to: "/academic-head/reports", label: "Reports", icon: "chart" }] },
   ],
   Accounting: [
-    {
-      section: null,
-      items: [{ to: "/portal", label: "Dashboard", icon: "home", end: true }],
-    },
-    {
-      section: "Payments",
-      items: [{ to: "/accounting/payments", label: "Payment Verification", icon: "clipboard" }],
-    },
-    {
-      section: "Communications",
-      items: [{ to: "/announcements", label: "Announcements", icon: "bell" }],
-    },
+    { section: null, items: [{ to: "/portal", label: "Dashboard", icon: "home", end: true }] },
+    { section: null, items: [{ to: "/accounting/payments", label: "Payment Verification", icon: "clipboard" }] },
+    { section: null, items: [{ to: "/announcements", label: "Announcements", icon: "bell" }] },
   ],
   SupportStaff: [
+    { section: null, items: [{ to: "/portal", label: "Dashboard", icon: "home", end: true }] },
     {
-      section: null,
-      items: [{ to: "/portal", label: "Dashboard", icon: "home", end: true }],
-    },
-    {
-      section: "Payments & Results",
+      section: "Entrance Exam",
+      icon: "calendar",
       items: [
         { to: "/support-staff/exam-permits", label: "Exam Permits", icon: "ticket" },
         { to: "/support-staff/exam-roster", label: "Exam Roster", icon: "clipboard" },
         { to: "/support-staff/exam-results", label: "Exam Results", icon: "chart" },
       ],
     },
+    { section: null, items: [{ to: "/support-staff/applicants", label: "Applicant Records", icon: "users" }] },
     {
-      section: null,
+      section: "Communications",
+      icon: "message",
       items: [
-        { to: "/support-staff/applicants", label: "Applicant Records", icon: "users" },
         { to: "/staff/inquiries", label: "Inquiries", icon: "message" },
+        { to: "/announcements", label: "Announcements", icon: "bell" },
       ],
     },
   ],

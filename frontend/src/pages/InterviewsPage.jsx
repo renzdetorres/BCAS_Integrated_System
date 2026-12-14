@@ -300,7 +300,7 @@ export default function InterviewsPage() {
         isLoading={isLoading}
         errorMessage={errorMessage}
         emptyMessage="No applicants in this stage."
-        searchPlaceholder="Search by applicant or course"
+        searchPlaceholder="Search applicants"
         filters={[
           {
             key: "result",

@@ -100,7 +100,7 @@ export default function PaymentMethodsEditor({ methods, onChange }) {
                   </div>
                   <div className="form-row">
                     <label htmlFor={`${id}-account`}>Account name</label>
-                    <input id={`${id}-account`} type="text" maxLength={200} placeholder="e.g. Baliuag College of Arts and Sciences" value={method.accountName} onChange={(event) => update(index, { accountName: event.target.value })} />
+                    <input id={`${id}-account`} type="text" maxLength={200} placeholder="e.g. School name" value={method.accountName} onChange={(event) => update(index, { accountName: event.target.value })} />
                   </div>
                 </div>
 

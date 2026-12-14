@@ -361,7 +361,7 @@ export default function AdminApplicationsPage() {
         search={{
           value: filters.search,
           onChange: (value) => setFilter("search", value),
-          placeholder: "Search by name, email, or program",
+          placeholder: "Search applicants",
         }}
         filters={[
           {

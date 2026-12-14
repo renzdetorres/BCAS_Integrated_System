@@ -86,10 +86,10 @@ export default function SupportStaffDocumentArchivePage() {
       // The reason can be a whole sentence: let it wrap so the table fits instead of scrolling sideways.
       nowrap: false,
       render: (row) => (
-        <>
+        <div className="ss-archive-cell">
           <StatusBadge status={row.status} />
           {row.flaggedReason && <span className="ss-archive-reason">Reason: {row.flaggedReason}</span>}
-        </>
+        </div>
       ),
     },
     {
@@ -150,7 +150,7 @@ export default function SupportStaffDocumentArchivePage() {
           search={{
             value: filters.search,
             onChange: (value) => setFilters((prev) => ({ ...prev, search: value })),
-            placeholder: "Search by applicant name or email",
+            placeholder: "Search applicants",
           }}
           filters={[
             {

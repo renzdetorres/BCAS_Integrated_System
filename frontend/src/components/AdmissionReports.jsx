@@ -94,7 +94,7 @@ export function AdmissionListReport() {
       isLoading={isLoading}
       errorMessage={errorMessage}
       emptyMessage="No applicants are ready for enrollment yet."
-      searchPlaceholder="Search by applicant or application number"
+      searchPlaceholder="Search applicants"
       filters={[
         {
           key: "enrollment",
@@ -210,7 +210,7 @@ export function AdmissionResultsReport() {
       isLoading={isLoading}
       errorMessage={errorMessage}
       emptyMessage="No exam results match these filters."
-      searchPlaceholder="Search by applicant or application number"
+      searchPlaceholder="Search applicants"
       filters={[
         {
           key: "result",

@@ -50,7 +50,7 @@ function AddStaffModal({ onClose, onCreated }) {
   const [errorMessage, setErrorMessage] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const person = { email: form.email, firstName: form.firstName, lastName: form.lastName };
+  const person = { email: form.email, firstName: form.firstName, lastName: form.lastName, staff: true };
 
   function setField(name, value) {
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -127,7 +127,7 @@ function AddStaffModal({ onClose, onCreated }) {
           <label className="ui-label" htmlFor="add-email">
             Email
           </label>
-          <input placeholder="Enter your email address" id="add-email" type="email" autoComplete="off" className="ui-input" value={form.email} onChange={(e) => setField("email", e.target.value)} />
+          <input placeholder="Your email" id="add-email" type="email" autoComplete="off" className="ui-input" value={form.email} onChange={(e) => setField("email", e.target.value)} />
         </div>
         <div className="ui-field">
           <label className="ui-label" htmlFor="add-password">
@@ -135,7 +135,7 @@ function AddStaffModal({ onClose, onCreated }) {
           </label>
           <PasswordInput
             id="add-password"
-            placeholder="At least 8 characters"
+            placeholder="8 or more"
             autoComplete="new-password"
             value={form.password}
             onChange={(e) => setField("password", e.target.value)}
@@ -163,7 +163,7 @@ function AddStaffModal({ onClose, onCreated }) {
           </label>
           <PasswordInput
             id="add-confirm-password"
-            placeholder="Type the password again"
+            placeholder="Type it again"
             autoComplete="new-password"
             value={form.confirmPassword}
             onChange={(e) => setField("confirmPassword", e.target.value)}
@@ -298,7 +298,7 @@ function EditAccountModal({ user, isSelf, onClose, onSaved }) {
           <label className="ui-label" htmlFor="edit-email">
             Email
           </label>
-          <input placeholder="Enter your email address" id="edit-email" type="email" className="ui-input" value={form.email} onChange={(e) => setField("email", e.target.value)} />
+          <input placeholder="Your email" id="edit-email" type="email" className="ui-input" value={form.email} onChange={(e) => setField("email", e.target.value)} />
         </div>
         {codeAsked && (
           <div className="ui-field">

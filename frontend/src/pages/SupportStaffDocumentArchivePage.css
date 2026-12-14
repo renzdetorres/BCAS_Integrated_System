@@ -30,7 +30,7 @@
 
 .ss-archive-reason {
   display: block;
-  max-width: 28ch;
+  max-width: min(28ch, 100%);
   white-space: normal;
   overflow-wrap: break-word;
   color: var(--color-text-secondary);

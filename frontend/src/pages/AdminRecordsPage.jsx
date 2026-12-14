@@ -102,7 +102,7 @@ export default function AdminRecordsPage() {
         search={{
           value: filters.search,
           onChange: (value) => setFilter("search", value),
-          placeholder: "Search by name, email, or program",
+          placeholder: "Search applicants",
         }}
         filters={[
           {

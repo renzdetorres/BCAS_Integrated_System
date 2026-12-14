@@ -221,7 +221,7 @@ export default function ApplicantStatusReport() {
         getRowKey={(row) => row.applicationId}
         isLoading={isLoading}
         emptyMessage="No applicants match these filters."
-        searchPlaceholder="Search by applicant or application number"
+        searchPlaceholder="Search applicants"
       />
     </>
   );

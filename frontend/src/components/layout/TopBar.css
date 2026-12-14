@@ -94,16 +94,16 @@
   position: absolute;
   top: 5px;
   right: 4px;
-  min-width: 17px;
-  height: 17px;
+  min-width: 18px;
+  height: 18px;
   padding: 0 4px;
   border-radius: var(--radius-full);
   background: var(--color-accent);
   box-shadow: 0 0 0 2px var(--color-surface);
   color: var(--color-on-accent);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 17px;
+  line-height: 18px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -520,10 +520,41 @@
 
 /* The search takes the room that is left, up to a generous length. */
 .topbar-search {
-  flex: 1 1 100%;
+  /* From zero, so it only takes spare room and does not squeeze the year box beside it. */
+  flex: 1 1 0;
   width: auto;
   max-width: 640px;
   min-width: 180px;
+}
+
+/* Tablets and small laptops: with the year and the search, the bar is too full for one row, so those two
+   move to a second one. The empty ::after is the line break between the rows. */
+@media (min-width: 761px) and (max-width: 1200px) {
+  .topbar:has(.topbar-year) {
+    height: auto;
+    min-height: var(--topbar-height);
+    flex-wrap: wrap;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    row-gap: 8px;
+  }
+
+  .topbar:has(.topbar-year)::after {
+    content: "";
+    order: 9;
+    flex-basis: 100%;
+    margin-top: -8px;
+  }
+
+  .topbar:has(.topbar-year) .topbar-year,
+  .topbar:has(.topbar-year) .topbar-search {
+    order: 10;
+  }
+
+  .topbar:has(.topbar-year) .topbar-year,
+  .topbar:has(.topbar-year) .topbar-search {
+    margin-left: 0;
+  }
 }
 
 /* Phones: the switch, the search and the year can't share one row. The bar grows to two rows, with the

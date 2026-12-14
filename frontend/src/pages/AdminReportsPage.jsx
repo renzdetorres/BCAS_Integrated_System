@@ -172,7 +172,7 @@ function ScholarshipApplicantListReport() {
       isLoading={isLoading}
       errorMessage={errorMessage}
       emptyMessage="No scholarship applications match these filters."
-      searchPlaceholder="Search by applicant or email"
+      searchPlaceholder="Search applicants"
       filters={[
         {
           key: "scholarship",
@@ -230,7 +230,7 @@ function ScholarshipQualificationReport() {
       isLoading={isLoading}
       errorMessage={errorMessage}
       emptyMessage="No eligibility screenings match these filters."
-      searchPlaceholder="Search by applicant or evaluator"
+      searchPlaceholder="Search applicants"
       filters={[
         {
           key: "scholarship",
@@ -306,7 +306,7 @@ function ScholarshipResultsReport() {
       isLoading={isLoading}
       errorMessage={errorMessage}
       emptyMessage="No decided scholarship applications match these filters."
-      searchPlaceholder="Search by applicant or email"
+      searchPlaceholder="Search applicants"
       filters={[
         {
           key: "scholarship",
@@ -428,7 +428,7 @@ function OasisExportReport() {
       </p>
       <div className="form-row">
         <label htmlFor="oasis-year">Academic year (optional)</label>
-        <input id="oasis-year" value={academicYear} onChange={(event) => setAcademicYear(event.target.value)} placeholder="e.g. 2026-2027, or leave blank for all" maxLength={9} />
+        <input id="oasis-year" value={academicYear} onChange={(event) => setAcademicYear(event.target.value)} placeholder="Blank for all" maxLength={9} />
       </div>
     </Card>
   );

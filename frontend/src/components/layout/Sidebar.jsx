@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import Icon from "../ui/Icon.jsx";
 import BcasSeal from "../ui/BcasSeal.jsx";
@@ -13,6 +13,11 @@ import "./Sidebar.css";
 // survives that remount within the tab; restored via useLayoutEffect so
 // it's set before paint, not as a visible jump after.
 let savedScrollTop = 0;
+
+// Which titled sections are open. Module-scoped for the same reason: the sidebar is rebuilt on every
+// navigation, and a section you opened should still be open on the next page.
+const openSections = new Set();
+const sectionKey = (role, section) => `${role}:${section}`;
 
 function matchesPath(item, pathname) {
   if (item.end) return pathname === item.to;
@@ -38,15 +43,12 @@ function isItemActive(item, allItems, location, searchParams) {
 }
 
 export default function Sidebar({ role, isOpen, onNavigate }) {
-  const { session, blockedFeatures } = useSession();
-  // Pages the principal switched off for this role disappear from the menu,
-  // and so does anything marked for Super Admins only.
+  const { blockedFeatures } = useSession();
+  // Pages an Admin switched off for this role disappear from the menu.
   const groups = (NAV_ITEMS_BY_ROLE[role] ?? [])
     .map((group) => ({
       ...group,
-      items: group.items.filter(
-        (item) => !blockedFeatures.includes(item.to) && (!item.superAdminOnly || session?.isSuperAdmin),
-      ),
+      items: group.items.filter((item) => !blockedFeatures.includes(item.to)),
     }))
     .filter((group) => group.items.length > 0);
   const subtitle = ROLE_LABELS[role] ?? "Portal";
@@ -54,6 +56,56 @@ export default function Sidebar({ role, isOpen, onNavigate }) {
   const location = useLocation();
   const searchParams = new URLSearchParams(location.search);
   const allItems = groups.flatMap((group) => group.items);
+
+  // Section titles are the menu: a section's links show when its title is opened. The section holding the
+  // page you are on opens by itself, so "you are here" is never hidden.
+  // A group left with a single link (some pages may be switched off) is shown as that link, not as a dropdown.
+  const isDropdown = (group) => Boolean(group.section) && group.items.length > 1;
+  const activeGroup = groups.find(
+    (group) => isDropdown(group) && group.items.some((item) => isItemActive(item, allItems, location, searchParams)),
+  );
+  const activeKey = activeGroup ? sectionKey(role, activeGroup.section) : null;
+  const [open, setOpen] = useState(() => {
+    if (activeKey) openSections.add(activeKey);
+    return new Set(openSections);
+  });
+  useEffect(() => {
+    if (!activeKey) return;
+    openSections.add(activeKey);
+    setOpen((current) => (current.has(activeKey) ? current : new Set(openSections)));
+  }, [activeKey]);
+
+  function toggleSection(key) {
+    if (openSections.has(key)) openSections.delete(key);
+    else openSections.add(key);
+    setOpen(new Set(openSections));
+  }
+
+  function renderLinks(group) {
+    return group.items.map((item) => {
+      const active = isItemActive(item, allItems, location, searchParams);
+      const search = item.query ? `?${new URLSearchParams(item.query)}` : "";
+      return (
+        <Link
+          key={`${item.to}${search}`}
+          to={{ pathname: item.to, search }}
+          onClick={onNavigate}
+          aria-current={active ? "page" : undefined}
+          className={"sidebar-link" + (active ? " sidebar-link-active" : "")}
+        >
+          {item.icon ? (
+            <Icon name={item.icon} size={18} className="sidebar-link-icon" />
+          ) : (
+            <span className="sidebar-link-bullet" aria-hidden="true" />
+          )}
+          <span className="sidebar-link-label">{item.label}</span>
+          {group.variant === "categories" && (
+            <Icon name="chevron-right" size={14} className="sidebar-link-chevron" />
+          )}
+        </Link>
+      );
+    });
+  }
 
   useLayoutEffect(() => {
     if (navRef.current) {
@@ -81,37 +133,40 @@ export default function Sidebar({ role, isOpen, onNavigate }) {
           savedScrollTop = event.currentTarget.scrollTop;
         }}
       >
-        {groups.map((group, index) => (
-          <div
-            className={`sidebar-group${group.variant ? ` sidebar-group-${group.variant}` : ""}`}
-            key={group.section ?? `ungrouped-${index}`}
-          >
-            {group.section && <span className="sidebar-group-label">{group.section}</span>}
-            {group.items.map((item) => {
-              const active = isItemActive(item, allItems, location, searchParams);
-              const search = item.query ? `?${new URLSearchParams(item.query)}` : "";
-              return (
-                <Link
-                  key={`${item.to}${search}`}
-                  to={{ pathname: item.to, search }}
-                  onClick={onNavigate}
-                  aria-current={active ? "page" : undefined}
-                  className={"sidebar-link" + (active ? " sidebar-link-active" : "")}
-                >
-                  {item.icon ? (
-                    <Icon name={item.icon} size={18} className="sidebar-link-icon" />
-                  ) : (
-                    <span className="sidebar-link-bullet" aria-hidden="true" />
-                  )}
-                  <span className="sidebar-link-label">{item.label}</span>
-                  {group.variant === "categories" && (
-                    <Icon name="chevron-right" size={14} className="sidebar-link-chevron" />
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        ))}
+        {groups.map((group, index) => {
+          const key = isDropdown(group) ? sectionKey(role, group.section) : null;
+          const isOpen = key !== null && open.has(key);
+          const holdsActive = group === activeGroup;
+          const panelId = `sidebar-section-${index}`;
+          return (
+            <div
+              className={`sidebar-group${group.variant ? ` sidebar-group-${group.variant}` : ""}${key ? " sidebar-group-titled" : ""}`}
+              key={group.section ?? `ungrouped-${index}`}
+            >
+              {key ? (
+                <>
+                  <button
+                    type="button"
+                    className={"sidebar-group-toggle" + (isOpen ? " is-open" : "")}
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => toggleSection(key)}
+                  >
+                    <Icon name={group.icon} size={18} className="sidebar-link-icon" />
+                    <span className="sidebar-group-title">{group.section}</span>
+                    {holdsActive && !isOpen && <span className="sidebar-group-pip" aria-hidden="true" />}
+                    <Icon name="chevron" size={14} className="sidebar-group-chevron" />
+                  </button>
+                  <div className="sidebar-group-panel" id={panelId} data-open={isOpen}>
+                    <div className="sidebar-group-items">{renderLinks(group)}</div>
+                  </div>
+                </>
+              ) : (
+                renderLinks(group)
+              )}
+            </div>
+          );
+        })}
       </nav>
     </aside>
   );

@@ -127,6 +127,11 @@ public class AuthService : IAuthService
             throw new PasswordSameAsAccountException();
         }
 
+        if (user.RoleName != "Applicant" && StrongPasswordAttribute.StaffProblem(request.NewPassword) is { } staffProblem)
+        {
+            throw new StaffPasswordRuleException(staffProblem);
+        }
+
         var newPasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword, workFactor: PasswordWorkFactor);
         await _userRepository.UpdatePasswordHashAsync(userId, newPasswordHash, cancellationToken);
 
@@ -245,6 +250,11 @@ public class AuthService : IAuthService
         if (StrongPasswordAttribute.MatchesAccount(newPassword, user.Email))
         {
             throw new PasswordSameAsAccountException();
+        }
+
+        if (user.RoleName != "Applicant" && StrongPasswordAttribute.StaffProblem(newPassword) is { } staffProblem)
+        {
+            throw new StaffPasswordRuleException(staffProblem);
         }
 
         var newPasswordHash = BCrypt.Net.BCrypt.HashPassword(newPassword, workFactor: PasswordWorkFactor);

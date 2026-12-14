@@ -50,6 +50,7 @@
 
 .admin-app-detail-header {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   margin-bottom: 12px;
@@ -199,6 +200,7 @@
 
 .admin-app-status-history-line {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;

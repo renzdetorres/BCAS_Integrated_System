@@ -53,6 +53,13 @@
   margin-bottom: var(--space-3);
 }
 
+/* The button names the address it sends to, which can be long. */
+.email-actions .btn {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 520px) {
   .email-actions .btn {
     width: 100%;

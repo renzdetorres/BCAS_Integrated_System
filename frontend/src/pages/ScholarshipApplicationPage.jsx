@@ -321,7 +321,7 @@ export default function ScholarshipApplicationPage() {
 
             <div className="form-row">
               <label htmlFor="schoolLastAttended">School last attended</label>
-              <input placeholder="e.g. San Isidro Elementary School" id="schoolLastAttended" name="schoolLastAttended" maxLength={200} required value={form.schoolLastAttended} onChange={handleChange} />
+              <input placeholder="e.g. San Isidro Elem." id="schoolLastAttended" name="schoolLastAttended" maxLength={200} required value={form.schoolLastAttended} onChange={handleChange} />
             </div>
 
             <h3 className="form-section-title">Your parent / guardian</h3>

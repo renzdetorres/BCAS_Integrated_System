@@ -117,7 +117,7 @@ export default function InquiriesPage() {
         <form onSubmit={handleSubmit} noValidate>
           <div className="form-row">
             <label htmlFor="subject">Subject</label>
-            <input placeholder="e.g. Question about my application requirements"
+            <input placeholder="e.g. Requirements"
               id="subject"
               name="subject"
               type="text"

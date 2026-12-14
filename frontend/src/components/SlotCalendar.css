@@ -260,3 +260,15 @@
     transition: none;
   }
 }
+
+/* The smallest phones: keep the day names on one line. */
+@media (max-width: 360px) {
+  .slot-calendar-grid {
+    gap: 2px;
+  }
+
+  .slot-calendar-weekday {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+}

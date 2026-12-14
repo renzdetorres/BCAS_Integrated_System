@@ -204,7 +204,7 @@ export default function AdminDocumentsPage() {
         search={{
           value: filters.search,
           onChange: (value) => setFilters((prev) => ({ ...prev, search: value })),
-          placeholder: "Search by applicant name or email",
+          placeholder: "Search applicants",
         }}
         filters={[
           {

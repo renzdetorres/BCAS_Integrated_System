@@ -281,7 +281,7 @@ export default function StaffPaymentsPage() {
         errorMessage={errorMessage}
         emptyMessage={status === "Pending" ? "No payments are waiting for verification." : "No payments match this filter."}
         onRowClick={(row) => setReviewing(row)}
-        searchPlaceholder="Search by applicant or course"
+        searchPlaceholder="Search applicants"
         filters={[
           {
             key: "status",

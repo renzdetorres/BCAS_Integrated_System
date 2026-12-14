@@ -72,7 +72,7 @@ h2.ui-datatable-title {
 
 .ui-datatable-filters {
   display: grid;
-  grid-template-columns: repeat(var(--filter-count, 1), minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
   gap: 12px;
   min-width: 0;
 }
@@ -87,20 +87,19 @@ h2.ui-datatable-title {
 }
 
 /* Many dropdowns do not fit in half a row: the filters take the full width, search sits below.
-   They stay on ONE row: each dropdown shrinks (long labels end in an ellipsis, the full text is
-   its tooltip) and, below ~120px each, the row scrolls sideways instead of wrapping. */
+   They wrap onto more rows when the screen is narrow, so no dropdown is hidden off to the side. */
 .ui-datatable-toolbar-wide {
   grid-template-columns: minmax(0, 1fr);
 }
 
 .ui-datatable-toolbar-wide .ui-datatable-filters {
-  grid-template-columns: repeat(var(--filter-count, 1), minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
   gap: 8px;
-  /* Room for the focus ring, which overflow would otherwise clip. */
-  margin: -4px;
-  padding: 4px;
-  overflow-x: auto;
-  scrollbar-width: thin;
+}
+
+/* A date range or similar control takes its own line: a fixed column span would add columns past the screen. */
+.ui-datatable-toolbar-wide .ui-datatable-filters .ui-datatable-extra {
+  grid-column: 1 / -1 !important;
 }
 
 .ui-datatable-toolbar-wide .ui-datatable-filters .ui-select {
@@ -681,14 +680,14 @@ h2.ui-datatable-title {
 
 /* ---- Phones: rows become cards -------------------------------------------
    A wide table can't fit a 360px screen without squeezing words apart, so
-   below 900px each row is its own card: the first cell is the title, the
+   below 1180px each row is its own card: the first cell is the title, the
    rest are label/value pairs, and the action sits at the bottom. The sort
    headers go away, replaced by one "Sort by" menu. */
 .ui-datatable-mobile-sort {
   display: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1180px) {
   .ui-datatable-mobile-sort {
     display: flex;
     flex-direction: column;
@@ -837,14 +836,46 @@ h2.ui-datatable-title {
   }
 }
 
-/* Phones: the single row keeps its shape and scrolls sideways, each dropdown a comfortable 150px. */
-@media (max-width: 860px) {
-  .ui-datatable-toolbar-wide .ui-datatable-filters {
-    grid-template-columns: repeat(var(--filter-count, 1), minmax(150px, 1fr));
-    scroll-snap-type: x proximity;
+/* Tablets: summary cards wrap onto more rows instead of squeezing their labels. */
+@media (max-width: 420px), (min-width: 641px) and (max-width: 1100px) {
+  .ui-datatable-summary {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+
+/* Tablets and small laptops: the cards sit side by side where there is room for two. */
+@media (min-width: 700px) and (max-width: 1180px) {
+  .ui-datatable-table tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+    column-gap: 12px;
+    align-content: start;
   }
 
-  .ui-datatable-toolbar-wide .ui-datatable-filters > * {
-    scroll-snap-align: start;
+  .ui-datatable-table tbody tr:has(.ui-datatable-empty, .ui-datatable-error) {
+    grid-column: 1 / -1;
   }
+}
+
+/* Laptops: let names, dates and statuses take two lines so the whole table fits without sideways scrolling. */
+@media (min-width: 1181px) and (max-width: 1600px) {
+  .ui-datatable-table td.ui-datatable-nowrap,
+  .ui-datatable-table .ui-cell-person-name,
+  .ui-datatable-table .status-badge {
+    white-space: normal;
+  }
+
+  .ui-datatable-table th,
+  .ui-datatable-table td {
+    padding-inline: 8px;
+  }
+}
+
+/* A narrow Action column must not squash the button's icon. */
+.ui-datatable-row-action {
+  white-space: nowrap;
+}
+
+.ui-datatable-row-action svg {
+  flex-shrink: 0;
 }

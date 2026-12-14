@@ -558,7 +558,7 @@ export default function AdmissionApplicationPage() {
                     </Field>
                   </div>
                   <Field id="specialSkills" label="Special skills (optional)">
-                    <input id="specialSkills" name="specialSkills" type="text" maxLength={300} placeholder="e.g. Drawing, basketball, singing" value={form.specialSkills} onChange={handleChange} />
+                    <input id="specialSkills" name="specialSkills" type="text" maxLength={300} placeholder="e.g. Drawing" value={form.specialSkills} onChange={handleChange} />
                   </Field>
 
                   <h4 className="form-section-title">Parents and guardian</h4>
@@ -695,10 +695,10 @@ export default function AdmissionApplicationPage() {
 
                   <h4 className="form-section-title">School last attended</h4>
                   <Field id="previousSchool" label="School name" required>
-                    <input id="previousSchool" name="previousSchool" type="text" maxLength={200} placeholder="e.g. San Isidro Elementary School" value={form.previousSchool} onChange={handleChange} />
+                    <input id="previousSchool" name="previousSchool" type="text" maxLength={200} placeholder="e.g. San Isidro Elem." value={form.previousSchool} onChange={handleChange} />
                   </Field>
                   <Field id="previousSchoolAddress" label="School address" required>
-                    <input id="previousSchoolAddress" name="previousSchoolAddress" type="text" maxLength={300} placeholder="e.g. 123 Rizal St., Brgy. San Isidro, Quezon City" value={form.previousSchoolAddress} onChange={handleChange} />
+                    <input id="previousSchoolAddress" name="previousSchoolAddress" type="text" maxLength={300} placeholder="e.g. 123 Rizal St." value={form.previousSchoolAddress} onChange={handleChange} />
                   </Field>
                 </div>
               )}
