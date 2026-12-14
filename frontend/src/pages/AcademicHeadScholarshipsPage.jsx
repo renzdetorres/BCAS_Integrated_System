@@ -173,7 +173,7 @@ export default function AcademicHeadScholarshipsPage() {
                 <div className="form-row-group">
                   <div className="form-row">
                     <label htmlFor="name">Name</label>
-                    <input placeholder="e.g. Academic Excellence"
+                    <input placeholder="e.g. Academic"
                       id="name"
                       type="text"
                       required

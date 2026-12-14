@@ -131,7 +131,7 @@ export default function ExamRosterPage() {
             </div>
           </header>
 
-          <h2 className="roster-title">Exam Roster</h2>
+          <h1 className="roster-title">Exam Roster</h1>
           <dl className="roster-meta">
             <div>
               <dt>Exam date</dt>

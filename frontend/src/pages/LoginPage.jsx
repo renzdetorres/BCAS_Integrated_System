@@ -257,7 +257,7 @@ export default function LoginPage() {
                 <label htmlFor="password" className="login-label">Password</label>
                 <div className="input-with-icon has-toggle">
                   <Icon name="lock" size={18} className="input-icon" />
-                  <input placeholder="Your password"
+                  <input placeholder="Password"
                     id="password"
                     name="password"
                     ref={passwordRef}

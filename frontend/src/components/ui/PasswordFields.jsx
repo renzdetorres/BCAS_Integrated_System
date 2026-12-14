@@ -35,7 +35,7 @@ export default function PasswordFields({ form, setForm, email, staff = false }) 
     <>
       <div className="form-row">
         <label htmlFor="currentPassword">Current password</label>
-        <PasswordInput {...boxProps("currentPassword")} placeholder="Current password" autoComplete="current-password" />
+        <PasswordInput {...boxProps("currentPassword")} placeholder="Current" autoComplete="current-password" />
       </div>
 
       <div className="form-row">

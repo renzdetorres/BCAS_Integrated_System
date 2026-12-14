@@ -191,7 +191,7 @@ export default function AcademicCatalogPanel() {
                   label={`${category} levels`}
                   items={catalog.yearLevels[category] ?? []}
                   locked={PROTECTED_LEVELS}
-                  placeholder="e.g. Grade 13"
+                  placeholder="Grade 13"
                   onChange={(items) => update("yearLevels", { ...catalog.yearLevels, [category]: items })}
                 />
               </div>

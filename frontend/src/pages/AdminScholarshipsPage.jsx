@@ -130,7 +130,7 @@ function ScholarshipFormModal({ mode, scholarship, lockedBy, onClose, onSaved })
           <label className="ui-label" htmlFor="scholarship-name">
             Name
           </label>
-          <input placeholder="e.g. Academic Excellence"
+          <input placeholder="e.g. Academic"
             id="scholarship-name"
             className="ui-input"
             required

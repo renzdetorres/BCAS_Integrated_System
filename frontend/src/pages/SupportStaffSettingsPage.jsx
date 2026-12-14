@@ -172,7 +172,7 @@ export default function SupportStaffSettingsPage() {
               </div>
               <div className="form-row">
                 <label htmlFor="lastName">Last name</label>
-                <input placeholder="e.g. Dela Cruz"
+                <input placeholder="e.g. Cruz"
                   id="lastName"
                   name="lastName"
                   type="text"

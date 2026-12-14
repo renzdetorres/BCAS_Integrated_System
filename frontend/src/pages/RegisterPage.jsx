@@ -134,7 +134,7 @@ export default function RegisterPage() {
                   <label htmlFor="lastName">Last name</label>
                   <div className="input-with-icon">
                     <Icon name="user" size={18} className="input-icon" />
-                    <input placeholder="e.g. Dela Cruz"
+                    <input placeholder="e.g. Cruz"
                       id="lastName"
                       name="lastName"
                       type="text"

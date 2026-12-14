@@ -120,7 +120,7 @@ function AddStaffModal({ onClose, onCreated }) {
             <label className="ui-label" htmlFor="add-last-name">
               Last name
             </label>
-            <input placeholder="e.g. Dela Cruz" id="add-last-name" className="ui-input" value={form.lastName} onChange={(e) => setField("lastName", e.target.value)} />
+            <input placeholder="e.g. Cruz" id="add-last-name" className="ui-input" value={form.lastName} onChange={(e) => setField("lastName", e.target.value)} />
           </div>
         </div>
         <div className="ui-field">
@@ -291,7 +291,7 @@ function EditAccountModal({ user, isSelf, onClose, onSaved }) {
             <label className="ui-label" htmlFor="edit-last-name">
               Last name
             </label>
-            <input placeholder="e.g. Dela Cruz" id="edit-last-name" className="ui-input" value={form.lastName} onChange={(e) => setField("lastName", e.target.value)} />
+            <input placeholder="e.g. Cruz" id="edit-last-name" className="ui-input" value={form.lastName} onChange={(e) => setField("lastName", e.target.value)} />
           </div>
         </div>
         <div className="ui-field">

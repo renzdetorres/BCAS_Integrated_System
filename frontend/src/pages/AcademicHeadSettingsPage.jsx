@@ -180,7 +180,7 @@ export default function AcademicHeadSettingsPage() {
               </div>
               <div className="form-row">
                 <label htmlFor="lastName">Last name</label>
-                <input placeholder="e.g. Dela Cruz"
+                <input placeholder="e.g. Cruz"
                   id="lastName"
                   name="lastName"
                   type="text"
@@ -206,7 +206,7 @@ export default function AcademicHeadSettingsPage() {
               <div className="form-row">
                 <label htmlFor="emailCurrentPassword">Current password (needed to change your email)</label>
                 <input
-                  placeholder="Current password"
+                  placeholder="Current"
                   id="emailCurrentPassword"
                   name="emailCurrentPassword"
                   type="password"

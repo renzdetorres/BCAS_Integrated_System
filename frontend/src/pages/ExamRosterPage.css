@@ -68,6 +68,12 @@
   color: #444;
 }
 
+/* The sheet is always white paper, because it is printed. Headings default to the theme's text colour,
+   which in dark mode is a pale grey that all but vanishes here, so inside the sheet they take its own ink. */
+.roster-sheet :where(h1, h2, h3, h4) {
+  color: inherit;
+}
+
 .roster-title {
   margin: var(--space-4) 0 var(--space-3);
   font-size: 20px;

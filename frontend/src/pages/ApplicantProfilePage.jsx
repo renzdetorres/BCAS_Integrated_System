@@ -226,7 +226,7 @@ export default function ApplicantProfilePage() {
               </div>
               <div className="form-row">
                 <label htmlFor="lastName">Last name</label>
-                <input placeholder="e.g. Dela Cruz" id="lastName" name="lastName" type="text" required value={form.lastName} onChange={handleChange} {...errorProps("lastName")} />
+                <input placeholder="e.g. Cruz" id="lastName" name="lastName" type="text" required value={form.lastName} onChange={handleChange} {...errorProps("lastName")} />
                 {fieldError("lastName")}
               </div>
             </div>

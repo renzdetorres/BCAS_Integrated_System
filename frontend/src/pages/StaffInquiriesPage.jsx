@@ -162,7 +162,7 @@ export default function StaffInquiriesPage() {
         errorMessage={errorMessage}
         emptyMessage={threads.length === 0 ? "No inquiries yet." : "No inquiries match these filters."}
         onRowClick={(row) => navigate(`/staff/inquiries/${row.threadId}`)}
-        searchPlaceholder="Search by applicant, email or subject"
+        searchPlaceholder="Search inquiries"
         filters={[
           {
             key: "status",

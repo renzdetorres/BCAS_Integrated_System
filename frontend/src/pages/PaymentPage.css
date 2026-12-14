@@ -412,18 +412,19 @@
   gap: 6px;
   min-height: 32px;
   padding: 4px 12px;
-  border: 1px solid #2563eb;
+  /* The school's green, from the tokens, so it matches the other buttons and stays readable in dark mode. */
+  border: 1px solid var(--color-primary-text);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   font: var(--text-dense);
   font-weight: 600;
-  color: #2563eb;
+  color: var(--color-primary-text);
   cursor: pointer;
   transition: background-color 140ms var(--ease-out), transform 140ms var(--ease-out);
 }
 
 .payment-copy:hover {
-  background: color-mix(in srgb, #2563eb 10%, var(--color-surface));
+  background: color-mix(in srgb, var(--color-primary-text) 10%, var(--color-surface));
 }
 
 .payment-copy:active {
