@@ -51,14 +51,14 @@ public class EmailLayoutTests
     }
 
     [Fact]
-    public void The_message_carries_the_plain_text_and_the_logo_the_layout_points_to()
+    public void The_message_carries_the_plain_text_and_the_layout_with_no_picture_or_attachment()
     {
         var body = ResetBody("Ana", ResetLink);
 
         var message = new MimeMessage { Body = EmailLayout.Build("Reset", body, Site) };
 
         Assert.Equal(body, message.TextBody.ReplaceLineEndings("\n"));
-        var logo = Assert.Single(message.BodyParts.OfType<MimePart>(), part => part.ContentType.MediaType == "image");
-        Assert.Contains($"src=\"cid:{logo.ContentId}\"", message.HtmlBody);
+        Assert.DoesNotContain("<img", message.HtmlBody);
+        Assert.DoesNotContain(message.BodyParts.OfType<MimePart>(), part => part.ContentType.MediaType == "image");
     }
 }

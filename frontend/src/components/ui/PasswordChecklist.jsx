@@ -11,15 +11,13 @@ import "./PasswordChecklist.css";
 export default function PasswordChecklist({ id, password, person }) {
   const { rules } = checkPassword(password, person);
   const started = password.length > 0;
-  const { level, label } = passwordStrength(password, person);
+  const { level, label, percent } = passwordStrength(password, person);
 
   return (
     <>
     <div className="password-strength" data-level={level}>
       <span className="password-strength-track" aria-hidden="true">
-        <i />
-        <i />
-        <i />
+        <i style={{ transform: `translateX(${percent - 100}%)` }} />
       </span>
       <span className="password-strength-label" role="status">
         {label ? `Password strength: ${label}` : ""}

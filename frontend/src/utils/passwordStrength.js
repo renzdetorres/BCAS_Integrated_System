@@ -207,16 +207,20 @@ export function checkPassword(password, person = {}) {
 /**
  * For the strength bar: 0 nothing typed, 1 weak (would be refused), 2 good, 3 strong. Strong takes two of: 12 or
  * more characters, both letter cases, a symbol. It only informs; checkPassword decides what is accepted.
+ * `percent` is how full the bar is: up to 50 while refused, growing with the length and the rules met, then
+ * 70 or 85 when accepted and 100 when strong.
  */
 export function passwordStrength(password, person = {}) {
-  if (!password) return { level: 0, label: "" };
+  if (!password) return { level: 0, label: "", percent: 0 };
   const { ok, rules } = checkPassword(password, person);
   if (!ok) {
-    const onlyGuessable = rules.every((rule) => rule.met);
-    return { level: 1, label: onlyGuessable ? "Weak: too easy to guess" : "Weak" };
+    const met = rules.filter((rule) => rule.met).length / rules.length;
+    const typed = Math.min(password.length, MIN_LENGTH) / MIN_LENGTH;
+    const label = met === 1 ? "Weak: too easy to guess" : "Weak";
+    return { level: 1, label, percent: Math.round(10 + 20 * typed + 20 * met) };
   }
   const extras = [password.length >= 12, /[a-z]/.test(password) && /[A-Z]/.test(password), SPECIAL.test(password)].filter(Boolean).length;
-  return extras >= 2 ? { level: 3, label: "Strong" } : { level: 2, label: "Good" };
+  return extras >= 2 ? { level: 3, label: "Strong", percent: 100 } : { level: 2, label: "Good", percent: 70 + 15 * extras };
 }
 
 // ---- Suggested passwords ---------------------------------------------------------------------------------

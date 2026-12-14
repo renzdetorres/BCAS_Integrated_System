@@ -72,3 +72,13 @@ test("the strength bar says weak, good or strong", () => {
   assert.equal(passwordStrength("tulipriver8").level, 2);
   assert.equal(passwordStrength("Tulip-River-88").level, 3);
 });
+
+test("the strength bar fills up as the password gets better", () => {
+  const percent = (password) => passwordStrength(password).percent;
+  assert.equal(percent(""), 0);
+  const typing = ["t", "tuli", "tulipri", "tulipriv", "tulipriver8", "Tulipriver8", "Tulip-River-88"].map(percent);
+  typing.slice(1).forEach((value, i) => assert.ok(value >= typing[i], `${typing}`));
+  assert.ok(percent("t") > 0 && percent("t") < percent("tulipri"), "it moves while the password is still too short");
+  assert.ok(percent("tulipriv") < 60, "a refused password never looks nearly done");
+  assert.equal(percent("Tulip-River-88"), 100);
+});
